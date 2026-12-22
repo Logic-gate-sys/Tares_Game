@@ -8,6 +8,7 @@ import gameReducer, {
   setReadyPlayers,
 } from '../src/store/slices/arena';
 import { describe, it, expect } from 'vitest';
+import { rankPlayers } from '../src/components/game/arena/ranking';
 
 describe('Arena membership reducer', () => {
   it('upserts players by stable user ID and allows duplicate display names', () => {
@@ -79,5 +80,19 @@ describe('Arena social state', () => {
 
     state = gameReducer(state, removeReaction(reaction.eventId));
     expect(state.reactions).toHaveLength(0);
+  });
+});
+
+
+describe('Competitive ranking', () => {
+  it('uses the server tie-break: score descending, then stable user ID ascending', () => {
+    const ranked = rankPlayers([
+      { id: 30, name: 'Zed', cumlativeScore: 100 },
+      { id: 12, name: 'Nova', cumlativeScore: 100 },
+      { id: 4, name: 'Ari', cumlativeScore: 120 },
+      { id: 7, name: 'Mika', cumlativeScore: 90 },
+    ]);
+
+    expect(ranked.map((player) => player.id)).toEqual([4, 12, 30, 7]);
   });
 });
