@@ -8,19 +8,32 @@ import type { Room, Request } from "#types/entities";
 // socket connection middleware
 export const socketMiddleware = (): Middleware => {
   let socket: WebSocket | null = null;
+  let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  let reconnectAttempts = 0;
+  let hasConnected = false;
 
   return (store) => (next) => (action) => {
     if (lobbySlice.actions.connectSocket.match(action)) {
-      // close existing socket
+      // Invalidate the previous connection and any pending retry.
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      const url = action.payload?.url ?? "";
       if (socket) socket.close();
       store.dispatch(changeSocketStatus("connecting"));
-      socket = new WebSocket(action.payload?.url ?? "");
-      socket.addEventListener("error", () => store.dispatch(changeSocketStatus('error')));
-
-      if (!socket) return;
-      socket.addEventListener("open", () => { store.dispatch(changeSocketStatus("connected")) });
+      const currentSocket = new WebSocket(url);
+      socket = currentSocket;
+      currentSocket.addEventListener("error", () => {
+        if (socket === currentSocket) store.dispatch(changeSocketStatus("error"));
+      });
+      currentSocket.addEventListener("open", () => {
+        if (socket !== currentSocket) return;
+        store.dispatch(changeSocketStatus("connected"));
+        if (hasConnected) store.dispatch(resetArena());
+        hasConnected = true;
+        reconnectAttempts = 0;
+      });
       // messages from server socket --> client
-      socket.addEventListener("message", (event) => {
+      currentSocket.addEventListener("message", (event) => {
+        if (socket !== currentSocket) return;
         const res = JSON.parse(event.data) as ServerMessage;
         switch (res.type) {
           case 'in:lobby': {
@@ -123,7 +136,17 @@ export const socketMiddleware = (): Middleware => {
         }
       });
       // closing socket
-      socket.addEventListener("close", () => { store.dispatch(changeSocketStatus('disconnected')) });
+      currentSocket.addEventListener("close", () => {
+        if (socket !== currentSocket) return;
+        store.dispatch(changeSocketStatus("disconnected"));
+        reconnectAttempts += 1;
+        const delay = Math.min(1000 * (2 ** (reconnectAttempts - 1)), 15000);
+        reconnectTimer = setTimeout(() => {
+          if (socket === currentSocket) {
+            store.dispatch(lobbySlice.actions.connectSocket({ url }));
+          }
+        }, delay);
+      });
     };
 
     // outbound lobby messages
