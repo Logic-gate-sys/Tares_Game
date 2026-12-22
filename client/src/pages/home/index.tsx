@@ -66,7 +66,7 @@ export  function Home() {
   };
 
   return (
-    <div className="bg-[#f9f9ff] text-[#121721] font-sans overflow-x-hidden min-h-screen flex flex-col">
+    <div className="tares-page tares-home-page bg-[#f9f9ff] text-[#121721] font-sans overflow-x-hidden min-h-screen flex flex-col">
       {/* GLOBAL NEUBRUTAL STYLES INJECTOR */}
       <style>{`
         @keyframes float {
