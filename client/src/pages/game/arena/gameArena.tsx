@@ -7,7 +7,7 @@ import { pushToGameRoom } from "#store/slices/arena";
 import { MatchResults } from "#components/game/arena/matchResults";
 import { usePrefersReducedMotion } from "#components/animation";
 import { rankPlayers } from "#components/game/arena/ranking";
-import { playArcadeSound } from "#components/game/arena/audio";
+import { disableArcadeAudio, enableArcadeAudio, playArcadeSound, setArcadeMusicScene, type ArcadeMusicScene } from "#components/game/arena/audio";
 
 const TOTAL_ROUNDS = 3;
 const ROUND_LENGTH_SECONDS = 60;
@@ -80,6 +80,8 @@ export function Arena() {
   const previousScramble = useRef(scramble);
   const previousPhase = useRef({ status, round: currentRound });
   const shareTimer = useRef<number | null>(null);
+  const previousAudioScene = useRef<ArcadeMusicScene | null>(null);
+  const previousAudioPhase = useRef({ status, round: currentRound });
 
   const rankedPlayers = useMemo(() => rankPlayers(playersStats), [playersStats]);
   const ownRank = playerId === undefined ? 0 : rankedPlayers.findIndex((player) => player.id === playerId) + 1;
@@ -102,8 +104,8 @@ export function Arena() {
     if (!tiles?.length) return;
     const tween = gsap.fromTo(
       tiles,
-      { y: 18, scale: 0.82, rotate: -7, opacity: 0 },
-      { y: 0, scale: 1, rotate: 0, opacity: 1, duration: 0.36, stagger: 0.045, ease: "back.out(1.7)", overwrite: "auto" }
+      { y: 16, scale: 0.9, rotate: -5, opacity: 0 },
+      { y: 0, scale: 1, rotate: 0, opacity: 1, duration: 0.42, stagger: 0.04, ease: "power3.out", overwrite: "auto" }
     );
     return () => tween.kill();
   }, [scramble, reducedMotion]);
@@ -114,8 +116,8 @@ export function Arena() {
     if (!changed || reducedMotion || !scrambleRef.current) return;
     const tween = gsap.fromTo(
       scrambleRef.current,
-      { y: 8, opacity: 0.72 },
-      { y: 0, opacity: 1, duration: 0.28, ease: "power2.out", overwrite: "auto" }
+      { y: 7, opacity: 0.78 },
+      { y: 0, opacity: 1, duration: 0.32, ease: "power3.out", overwrite: "auto" }
     );
     return () => tween.kill();
   }, [status, currentRound, reducedMotion]);
@@ -123,6 +125,35 @@ export function Arena() {
   useEffect(() => {
     if (status === "PLAYING") inputRef.current?.focus();
   }, [status, scramble]);
+
+  const audioScene: ArcadeMusicScene = status === "PLAYING"
+    ? timer <= 10 ? "low-time" : "playing"
+    : status === "COUNTDOWN" ? "countdown"
+    : status === "PAUSED" ? "paused"
+    : status === "ROUND_OVER" ? "round-over"
+    : status === "FINISHED" ? "results"
+    : "waiting";
+
+  useEffect(() => {
+    if (!soundEnabled) return;
+    if (previousAudioScene.current !== audioScene) {
+      previousAudioScene.current = audioScene;
+      setArcadeMusicScene(audioScene);
+    }
+  }, [audioScene, soundEnabled]);
+
+  useEffect(() => {
+    const previous = previousAudioPhase.current;
+    const phaseChanged = previous.status !== status || previous.round !== currentRound;
+    previousAudioPhase.current = { status, round: currentRound };
+    if (!soundEnabled || !phaseChanged) return;
+
+    if (status === "COUNTDOWN") playArcadeSound("countdown");
+    else if (status === "PLAYING" && (previous.status !== "PLAYING" || previous.round !== currentRound)) playArcadeSound("round-start");
+    else if (status === "PAUSED") playArcadeSound("pause");
+    else if (status === "ROUND_OVER") playArcadeSound("round-end");
+    else if (status === "FINISHED") playArcadeSound(ownRank === 1 ? "victory" : "finish");
+  }, [status, currentRound, soundEnabled, ownRank]);
 
   useEffect(() => {
     const hasNewSubmission = liveFeed.length > previousFeedLength.current;
@@ -137,6 +168,7 @@ export function Arena() {
 
   useEffect(() => () => {
     if (shareTimer.current !== null) window.clearTimeout(shareTimer.current);
+    disableArcadeAudio();
   }, []);
 
   const send = () => {
@@ -182,11 +214,18 @@ export function Arena() {
   }));
 
   const toggleSound = () => {
-    setSoundEnabled((enabled) => {
-      const nextEnabled = !enabled;
-      if (nextEnabled) playArcadeSound("toggle");
-      return nextEnabled;
-    });
+    if (soundEnabled) {
+      disableArcadeAudio();
+      previousAudioScene.current = null;
+      setSoundEnabled(false);
+      return;
+    }
+
+    enableArcadeAudio();
+    playArcadeSound("toggle");
+    previousAudioScene.current = audioScene;
+    setArcadeMusicScene(audioScene);
+    setSoundEnabled(true);
   };
 
   const toggleReady = () => dispatch(pushToGameRoom({
@@ -225,9 +264,9 @@ export function Arena() {
   };
 
   return (
-    <main className="arcade-backdrop min-h-screen overflow-x-hidden px-3 py-4 text-[#171b57] sm:px-5 sm:py-6">
+    <main className="arcade-backdrop min-h-screen overflow-x-hidden text-[#171b57]">
       <div className="arcade-shell mx-auto max-w-[1600px]">
-        <header className="arcade-header flex flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-7">
+        <header className="arcade-header">
           <div className="flex min-w-0 items-center gap-3">
             <div className="arcade-wordmark">Tares<span>!</span></div>
             <div className="hidden h-10 w-px bg-[#343c9b]/30 sm:block" />

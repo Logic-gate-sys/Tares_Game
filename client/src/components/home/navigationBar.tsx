@@ -11,7 +11,7 @@ const resources: Resource[] = [
 export function NavigationBar() {
   return (
     <>
-      <nav className="flex justify-between items-center px-4 md:px-10 py-4 w-full sticky top-0 z-50 bg-white border-b-4 border-deep-ink shadow-[4px_4px_0px_0px_#121721]">
+      <nav className="tares-global-nav flex justify-between items-center px-4 md:px-10 py-4 w-full sticky top-0 z-50 bg-white border-b-4 border-deep-ink shadow-[4px_4px_0px_0px_#121721]">
         <div className="flex items-center gap-4">
           <div className="text-4xl font-extrabold italic uppercase text-deep-ink tracking-tight">
             TARES

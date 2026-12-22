@@ -45,7 +45,7 @@ export function PlayerProfile() {
 
   if (!validUserId) {
     return (
-      <main className="min-h-screen bg-surface px-4 py-12 text-deep-ink">
+      <main className="tares-page tares-profile-page min-h-screen bg-surface px-4 py-12 text-deep-ink">
         <div className="mx-auto max-w-4xl">
           <ErrorPanel message="That player profile URL is not valid." />
           <Link to="/global-stats" className="mt-6 inline-block font-label-bold underline">BACK TO GLOBAL RANKINGS</Link>
@@ -56,7 +56,7 @@ export function PlayerProfile() {
 
   if (profileQuery.isLoading) {
     return (
-      <main className="min-h-screen bg-surface px-4 py-12 text-deep-ink">
+      <main className="tares-page tares-profile-page min-h-screen bg-surface px-4 py-12 text-deep-ink">
         <div className="mx-auto max-w-5xl animate-pulse space-y-4" aria-label="Loading player profile">
           <div className="h-40 border-4 border-deep-ink bg-surface-container" />
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
@@ -71,7 +71,7 @@ export function PlayerProfile() {
 
   if (profileQuery.isError || !profileQuery.data) {
     return (
-      <main className="min-h-screen bg-surface px-4 py-12 text-deep-ink">
+      <main className="tares-page tares-profile-page min-h-screen bg-surface px-4 py-12 text-deep-ink">
         <div className="mx-auto max-w-4xl">
           <ErrorPanel message="Unable to load this player profile." onRetry={() => void profileQuery.refetch()} />
           <Link to="/global-stats" className="mt-6 inline-block font-label-bold underline">BACK TO GLOBAL RANKINGS</Link>
@@ -85,7 +85,7 @@ export function PlayerProfile() {
   const pagination = historyQuery.data?.pagination;
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-surface px-4 py-10 text-deep-ink md:px-10">
+    <main className="tares-page tares-profile-page min-h-screen overflow-x-hidden bg-surface px-4 py-10 text-deep-ink md:px-10">
       <div className="mx-auto max-w-6xl space-y-8">
         <Link to="/global-stats" className="inline-flex items-center gap-2 font-label-bold text-sm underline decoration-2 underline-offset-4">
           <span aria-hidden="true">←</span> GLOBAL RANKINGS

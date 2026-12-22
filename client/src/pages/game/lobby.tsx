@@ -119,7 +119,7 @@ export function Lobby() {
 
 
   return (
-    <div className="relative h-dvh overflow-hidden bg-surface text-on-surface min-h-screen overflow-x-hidden font-body-md selection:bg-action-red selection:text-white">
+    <div className="tares-page tares-lobby-page relative h-dvh overflow-y-auto bg-surface text-on-surface min-h-screen overflow-x-hidden font-body-md selection:bg-action-red selection:text-white">
       {/* Dynamic Neubrutalism Styles Injector */}
       <style dangerouslySetInnerHTML={{
         __html: `

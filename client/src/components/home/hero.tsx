@@ -59,7 +59,8 @@ export function Hero() {
                                 top: item.top,
                                 left: item.left,
                                 transform: `rotate(${item.rotate})`,
-                                animation: `float ${item.duration} ease-in-out infinite`,
+                                animation: "tares-float 5s cubic-bezier(.2,.75,.25,1) infinite",
+                                animationDelay: `${index * -0.37}s`,
                             }}
                         >
                             {item.letter}
