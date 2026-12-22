@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=DM+Mono:wght@400;500&family=Lilita+One&family=Nunito:wght@400;500;600;700;800;900&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
 
 /* Core Tailwind Import */
@@ -76,14 +76,14 @@
   --spacing-margin-mobile: 16px;
 
   /* Fonts Families */
-  --font-label-mono: "Space Mono", monospace;
-  --font-body-md: "Inter", sans-serif;
-  --font-body-lg: "Inter", sans-serif;
-  --font-label-bold: "Space Mono", monospace;
-  --font-headline-md: "Bricolage Grotesque", sans-serif;
-  --font-display-lg: "Bricolage Grotesque", sans-serif;
-  --font-headline-lg: "Bricolage Grotesque", sans-serif;
-  --font-display-lg-mobile: "Bricolage Grotesque", sans-serif;
+  --font-label-mono: "Chakra Petch", monospace;
+  --font-body-md: "Nunito", sans-serif;
+  --font-body-lg: "Nunito", sans-serif;
+  --font-label-bold: "Chakra Petch", monospace;
+  --font-headline-md: "Lilita One", sans-serif;
+  --font-display-lg: "Lilita One", sans-serif;
+  --font-headline-lg: "Lilita One", sans-serif;
+  --font-display-lg-mobile: "Lilita One", sans-serif;
 
   /* Font Sizes & Specific Line Heights/Weights */
   --text-label-mono: 12px;
@@ -227,7 +227,7 @@
 }
 .arcade-wordmark {
   color: #ffda72;
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Lilita One", sans-serif;
   font-size: clamp(2rem, 4vw, 3.2rem);
   font-weight: 900;
   line-height: .9;
@@ -246,7 +246,7 @@
   padding: 9px 16px;
   color: white;
   box-shadow: inset 0 2px 0 rgba(255,255,255,.2), 0 3px 0 #191b62;
-  font-family: "Space Mono", monospace;
+  font-family: "Chakra Petch", monospace;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: .08em;
@@ -285,7 +285,7 @@
   margin-left: 8px;
   padding: 0 14px;
   border-radius: 999px;
-  font-family: "Space Mono", monospace;
+  font-family: "Chakra Petch", monospace;
   font-size: 11px;
   font-weight: 900;
   letter-spacing: .1em;
@@ -311,14 +311,14 @@
 .arcade-panel-heading p, .arcade-ranking-heading p {
   margin: 0 0 3px;
   color: #bfc6ff;
-  font-family: "Space Mono", monospace;
+  font-family: "Chakra Petch", monospace;
   font-size: 9px;
   font-weight: 700;
   letter-spacing: .16em;
 }
 .arcade-panel-heading h2 {
   margin: 0;
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Lilita One", sans-serif;
   font-size: 20px;
   font-weight: 900;
   line-height: 1;
@@ -333,7 +333,7 @@
   border-radius: 99px;
   background: #5bffdf;
   color: #1c286c;
-  font-family: "Space Mono", monospace;
+  font-family: "Chakra Petch", monospace;
   font-size: 10px;
 }
 .arcade-player-row {
@@ -359,7 +359,7 @@
   border: 2px solid #22266f;
   border-radius: 50%;
   color: #18205f;
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Lilita One", sans-serif;
   font-size: 12px;
   font-weight: 900;
   box-shadow: inset 0 2px 2px rgba(255,255,255,.6);
@@ -371,7 +371,7 @@
   padding: 4px 7px;
   color: #ffdf80;
   text-align: center;
-  font-family: "Space Mono", monospace;
+  font-family: "Chakra Petch", monospace;
   font-size: 11px;
 }
 .arcade-roster-footer {
@@ -382,7 +382,7 @@
   background: #30379d;
   padding: 12px 15px;
   color: #d5d8ff;
-  font-family: "Space Mono", monospace;
+  font-family: "Chakra Petch", monospace;
   font-size: 9px;
   font-weight: 700;
   letter-spacing: .1em;
@@ -406,7 +406,7 @@
 .arcade-ranking-heading > div { flex: 1; }
 .arcade-ranking-heading h1 {
   margin: 0;
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Lilita One", sans-serif;
   font-size: clamp(20px, 2.3vw, 30px);
   font-weight: 900;
   line-height: 1.1;
@@ -439,7 +439,7 @@
   justify-content: center;
   border-radius: 50%;
   color: #d9ddff;
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Lilita One", sans-serif;
   font-size: 14px;
   font-weight: 900;
 }
@@ -458,7 +458,7 @@
   background: #1c246e;
   padding: 4px 9px;
   color: #ffe28a;
-  font-family: "Space Mono", monospace;
+  font-family: "Chakra Petch", monospace;
   font-size: 12px;
   font-weight: 700;
 }
@@ -487,7 +487,7 @@
   background: #151b60;
   padding: 7px 12px;
   color: #fff;
-  font-family: "Space Mono", monospace;
+  font-family: "Chakra Petch", monospace;
   font-size: 15px;
   font-weight: 900;
 }
@@ -518,7 +518,7 @@
   background: linear-gradient(180deg, #fff 0%, #dfe2ff 100%);
   box-shadow: 0 4px 0 #9299dc, inset 0 2px 0 #fff;
   color: #242a7c;
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Lilita One", sans-serif;
   font-size: clamp(23px, 3vw, 34px);
   font-weight: 900;
   text-transform: uppercase;
@@ -541,7 +541,7 @@
   background: transparent;
   padding: 10px 11px;
   color: #22266f;
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Lilita One", sans-serif;
   font-size: 18px;
   font-weight: 900;
   letter-spacing: .08em;
@@ -559,7 +559,7 @@
   background: #ffe18a;
   padding: 0 13px;
   color: #25296f;
-  font-family: "Space Mono", monospace;
+  font-family: "Chakra Petch", monospace;
   font-size: 10px;
   font-weight: 900;
   box-shadow: 0 2px 0 #171c5d;
@@ -596,7 +596,7 @@
   background: linear-gradient(180deg, #fff0a7, #ffcf69);
   padding: 10px 24px;
   color: #28266f;
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Lilita One", sans-serif;
   font-size: 17px;
   font-weight: 900;
   box-shadow: 0 5px 0 #1b205f, inset 0 2px 0 rgba(255,255,255,.8);
@@ -607,16 +607,16 @@
 .arcade-ready-button .material-symbols-outlined { display: flex; width: 34px; height: 34px; align-items: center; justify-content: center; border: 2px solid #27266d; border-radius: 50%; background: #ff5d79; color: white; font-size: 24px; }
 .arcade-waiting-button { cursor: default; background: #d0d3ff; font-size: 13px; }
 .arcade-secondary-button { min-width: 180px; min-height: 45px; border-radius: 13px; background: #c5c9ff; font-size: 12px; }
-.arcade-leave-link { padding: 9px 12px; color: #f0f0ff; font-family: "Space Mono", monospace; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-decoration: underline; text-underline-offset: 4px; }
+.arcade-leave-link { padding: 9px 12px; color: #f0f0ff; font-family: "Chakra Petch", monospace; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-decoration: underline; text-underline-offset: 4px; }
 .arcade-live-dot { width: 10px; height: 10px; border-radius: 50%; background: #5bffdf; box-shadow: 0 0 0 4px rgba(91,255,223,.16), 0 0 12px #5bffdf; }
 .arcade-activity-list { display: flex; min-height: 250px; max-height: 470px; flex-direction: column; gap: 8px; overflow-y: auto; padding: 12px; }
 .arcade-activity-item { display: flex; align-items: center; gap: 8px; border: 2px solid #282e89; border-radius: 10px; background: #e0e2ff; padding: 8px; color: #252a79; }
 .arcade-activity-avatar { width: 32px; height: 32px; background: linear-gradient(135deg, #ffb6ca, #a6b6ff); font-size: 10px; }
-.arcade-activity-points { flex: 0 0 auto; border-radius: 99px; background: #242978; padding: 4px 7px; color: #ffe18a; font-family: "Space Mono", monospace; font-size: 10px; font-weight: 900; }
+.arcade-activity-points { flex: 0 0 auto; border-radius: 99px; background: #242978; padding: 4px 7px; color: #ffe18a; font-family: "Chakra Petch", monospace; font-size: 10px; font-weight: 900; }
 .arcade-activity-empty { display: flex; min-height: 210px; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px; color: #dce0ff; text-align: center; font-size: 12px; }
 .arcade-activity-empty .material-symbols-outlined { color: #5bffdf; font-size: 34px; }
 .arcade-personal-card { margin: 0 12px 12px; border: 2px solid #292f88; border-radius: 12px; background: #f0f0ff; padding: 13px; color: #252a79; }
-.arcade-footer { border-top: 3px solid #282d88; background: #434bc0; color: #dfe2ff; font-family: "Space Mono", monospace; font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+.arcade-footer { border-top: 3px solid #282d88; background: #434bc0; color: #dfe2ff; font-family: "Chakra Petch", monospace; font-size: 9px; font-weight: 700; letter-spacing: .12em; }
 .arcade-footer i { color: #5bffdf; font-style: normal; }
 @keyframes arcade-pulse { from { filter: saturate(1); } to { filter: saturate(1.5) brightness(1.12); } }
 @media (max-width: 640px) {
@@ -649,7 +649,7 @@
   background: #d9dcff;
   padding: 9px 18px;
   color: #292d7d;
-  font-family: "Bricolage Grotesque", sans-serif;
+  font-family: "Lilita One", sans-serif;
   font-size: 13px;
   font-weight: 900;
   box-shadow: 0 4px 0 #1b205f;
@@ -675,7 +675,7 @@
   border: 1px solid transparent;
   border-radius: 8px;
   color: #cbd0ff;
-  font-family: "Space Mono", monospace;
+  font-family: "Chakra Petch", monospace;
   font-size: 9px;
   font-weight: 700;
   letter-spacing: .08em;
@@ -813,19 +813,19 @@
    One visual language for the public site, lobby, rankings, profiles and live arena. */
 :root {
   color-scheme: dark;
-  --tares-ink: #080d35;
-  --tares-night: #080d35;
-  --tares-night-2: #101b57;
-  --tares-panel: #17276f;
-  --tares-panel-raised: #243b98;
-  --tares-cobalt: #4358df;
-  --tares-cobalt-bright: #5d74ff;
-  --tares-cyan: #55e9f3;
-  --tares-cyan-soft: #b9fbff;
-  --tares-gold: #ffd778;
-  --tares-coral: #ff718e;
-  --tares-lilac: #c8c8ff;
-  --tares-paper: #f2f2ff;
+  --tares-ink: #090d27;
+  --tares-night: #10143a;
+  --tares-night-2: #191f55;
+  --tares-panel: #252d70;
+  --tares-panel-raised: #34449a;
+  --tares-cobalt: #4b59ed;
+  --tares-cobalt-bright: #6977ff;
+  --tares-cyan: #35d9e8;
+  --tares-cyan-soft: #a9f5f4;
+  --tares-gold: #ffd45f;
+  --tares-coral: #ff795f;
+  --tares-lilac: #c9c4ff;
+  --tares-paper: #fff8e9;
   --tares-muted: #aeb9f0;
   --tares-border: rgba(157, 181, 255, .3);
   --tares-shadow: 0 18px 48px rgba(2, 5, 35, .36);
@@ -855,10 +855,10 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .font-headline-md, .font-headline-lg, .font-display-lg, .font-display-lg-mobile,
 h1, h2, h3, h4, h5, h6 {
-  font-family: "Bricolage Grotesque", Inter, sans-serif;
+  font-family: "Lilita One", Inter, sans-serif;
 }
 .font-label-mono, .font-label-bold, .font-mono, .space-mono {
-  font-family: "Space Mono", ui-monospace, monospace;
+  font-family: "Chakra Petch", ui-monospace, monospace;
 }
 .material-symbols-outlined {
   font-family: "Material Symbols Outlined";
@@ -953,7 +953,7 @@ h1, h2, h3, h4, h5, h6 {
 .arcade-personal-card { flex: 0 0 auto; }
 .arcade-footer { flex: 0 0 auto; padding-top: 11px; padding-bottom: 11px; }
 .arcade-answer-form { min-height: 54px; }
-.arcade-answer-input { font-family: "Bricolage Grotesque", sans-serif; }
+.arcade-answer-input { font-family: "Lilita One", sans-serif; }
 .arcade-ready-button, .arcade-ready-toggle, .arcade-secondary-button, .arcade-submit-button {
   transition: transform var(--tares-motion-fast) var(--tares-ease), box-shadow var(--tares-motion-fast) var(--tares-ease), filter var(--tares-motion-fast) var(--tares-ease);
 }
@@ -975,10 +975,10 @@ h1, h2, h3, h4, h5, h6 {
   font-family: Inter, ui-sans-serif, system-ui, sans-serif !important;
 }
 .tares-page :where(h1,h2,h3,h4,h5,h6,.font-headline-md,.font-headline-lg,.font-display-lg,.font-display-lg-mobile) {
-  font-family: "Bricolage Grotesque", Inter, sans-serif !important;
+  font-family: "Lilita One", Inter, sans-serif !important;
 }
 .tares-page :where(p,a,li,td,th,label) { font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
-.tares-page :where(.font-label-mono,.font-label-bold,.font-mono,.space-mono) { font-family: "Space Mono", ui-monospace, monospace !important; }
+.tares-page :where(.font-label-mono,.font-label-bold,.font-mono,.space-mono) { font-family: "Chakra Petch", ui-monospace, monospace !important; }
 .tares-page :where(button) { border-radius: 13px; transition: transform var(--tares-motion-fast) var(--tares-ease), filter var(--tares-motion-fast) var(--tares-ease), box-shadow var(--tares-motion-fast) var(--tares-ease); }
 .tares-page :where(button:hover:not(:disabled)) { filter: brightness(1.06); }
 .tares-page :where(button:disabled) { cursor: not-allowed; }
@@ -1097,3 +1097,122 @@ h1, h2, h3, h4, h5, h6 {
   .animate-float, .animate-float-fast, .float-animation { animation: none !important; }
   .arcade-rank-row:hover, .arcade-player-row:hover { transform: none; }
 }
+
+
+/* TARES GAME IDENTITY — one palette, one type system, one motion curve. */
+:root {
+  --game-void:#10143a; --game-ink:#090d27; --game-blue:#4b59ed; --game-blue-light:#6977ff;
+  --game-cyan:#35d9e8; --game-gold:#ffd45f; --game-coral:#ff795f; --game-mint:#9bf0c6;
+  --game-paper:#fff8e9; --game-muted:#b9c3e8; --game-line:rgba(171,191,255,.32);
+  --game-ease:cubic-bezier(.22,.8,.25,1); --game-fast:140ms; --game-base:240ms; --game-slow:380ms;
+}
+body, input, textarea, select, button { font-family:"Nunito",ui-rounded,system-ui,sans-serif; }
+h1,h2,h3,h4,h5,h6,.font-headline-md,.font-headline-lg,.font-display-lg,.font-display-lg-mobile,
+.arcade-wordmark,.arcade-ranking-heading h1,.arcade-panel-heading h2,.arcade-ready-button,.arcade-waiting-button {
+  font-family:"Lilita One","Chakra Petch",sans-serif !important; font-weight:400 !important; letter-spacing:.015em;
+}
+.font-label-mono,.font-label-bold,.font-mono,.space-mono,.arcade-round-pill,.arcade-score,
+.arcade-rank-score,.arcade-timer,.arcade-exit-button,.arcade-submit-button {
+  font-family:"Chakra Petch","DM Mono",monospace !important; font-weight:700;
+}
+html,body { background:var(--game-void); }
+::selection { background:var(--game-cyan); color:var(--game-ink); }
+::-webkit-scrollbar-track { background:var(--game-ink); }
+::-webkit-scrollbar-thumb { background:var(--game-blue-light); border:2px solid var(--game-ink); }
+:where(button,a,input,textarea,select):focus-visible { outline:3px solid var(--game-gold) !important; outline-offset:3px; }
+
+/* Arcade cabinet surfaces. */
+.arcade-backdrop {
+ background:radial-gradient(circle at 12% 18%,rgba(53,217,232,.28) 0 2px,transparent 3px),
+ radial-gradient(circle at 84% 12%,rgba(255,212,95,.3) 0 3px,transparent 4px),
+ radial-gradient(ellipse at 50% 0%,#303d9b 0%,#191f55 50%,#10143a 100%);
+}
+.arcade-shell { background:var(--game-blue); border-color:var(--game-ink); }
+.arcade-header { color:var(--game-ink); background:linear-gradient(180deg,#7883ff,#5868f5); border-color:rgba(9,13,39,.6); }
+.arcade-wordmark { color:var(--game-gold); -webkit-text-stroke:1.5px var(--game-ink); text-shadow:2px 3px 0 var(--game-ink),4px 5px 0 rgba(9,13,39,.2); }
+.arcade-wordmark span { color:var(--game-paper); }
+.arcade-round-pill { background:var(--game-ink); border-color:#080b20; color:var(--game-paper); }
+.arcade-round-pill strong,.arcade-live-dot { color:var(--game-cyan); }
+.arcade-trophy { background:linear-gradient(145deg,#26318d,#11163d); border-color:var(--game-paper); color:var(--game-cyan); }
+.arcade-icon-button,.arcade-exit-button { background:var(--game-gold); border-color:var(--game-ink); color:var(--game-ink); box-shadow:0 3px 0 var(--game-ink); }
+.arcade-layout { background:linear-gradient(145deg,#5868f5,#3d4bd0); }
+.arcade-panel,.arcade-ranking-panel { background:#303b9c; border-color:var(--game-ink); }
+.arcade-panel-heading { background:#222d7a; border-color:rgba(9,13,39,.55); color:var(--game-paper); }
+.arcade-panel-heading p,.arcade-ranking-heading p { color:var(--game-cyan); }
+.arcade-panel-heading h2 { color:var(--game-paper); }
+.arcade-player-row { background:var(--game-paper); color:var(--game-ink); border-color:#1c286e; }
+.arcade-player-self { background:#fff0b5; border-color:var(--game-gold); }
+.arcade-score,.arcade-rank-score { background:var(--game-ink); color:var(--game-gold); }
+.arcade-ranking-heading { color:var(--game-gold); }
+.arcade-rank-row { background:#202a7a; color:var(--game-paper); border-color:rgba(9,13,39,.55); }
+.arcade-rank-row:nth-child(even) { background:#3b49b8; }
+.arcade-rank-self { background:#fff0b5 !important; color:var(--game-ink); }
+.arcade-rank-number.rank-1,.arcade-rank-number.rank-2,.arcade-rank-number.rank-3 { background:var(--game-gold); color:var(--game-ink); }
+.arcade-play-panel { background:linear-gradient(145deg,#202b78,#121943); border-color:var(--game-ink); }
+.arcade-timer { background:var(--game-ink); border-color:var(--game-cyan); color:var(--game-paper); }
+.arcade-timer .material-symbols-outlined { color:var(--game-cyan); }
+.arcade-timer-danger { background:#a9344b; border-color:#ff9b88; }
+.arcade-letters { background:radial-gradient(circle at 50% 0%,rgba(53,217,232,.2),transparent 75%),#090d27; border-color:rgba(53,217,232,.4); }
+.arcade-letter { background:linear-gradient(180deg,#fffdf6,#dcecff); border-color:#24327e; color:#202a78; box-shadow:0 4px 0 #9eaddb,inset 0 2px 0 #fff; font-family:"Lilita One",sans-serif; }
+.arcade-answer-form { background:var(--game-paper); border-color:var(--game-ink); }
+.arcade-answer-input { color:var(--game-ink); font-family:"Chakra Petch",sans-serif !important; }
+.arcade-submit-button { background:var(--game-cyan); color:var(--game-ink); border-color:var(--game-ink); box-shadow:0 2px 0 var(--game-ink); }
+.arcade-progress-track { background:var(--game-ink); border-color:var(--game-ink); }
+.arcade-progress-fill { background:repeating-linear-gradient(135deg,var(--game-cyan) 0 9px,#18b7d0 9px 18px); }
+.arcade-progress-fill.is-low { background:repeating-linear-gradient(135deg,#ff9b88 0 9px,#ef5d6f 9px 18px); }
+.arcade-ready-button,.arcade-ready-toggle { background:linear-gradient(180deg,#ffe88b,#ffc94d); color:var(--game-ink); border-color:var(--game-ink); box-shadow:0 5px 0 var(--game-ink),inset 0 2px 0 rgba(255,255,255,.8); font-family:"Lilita One",sans-serif !important; }
+.arcade-secondary-button { background:var(--game-cyan); color:var(--game-ink); border-color:var(--game-ink); }
+.arcade-activity-item,.arcade-chat-message { background:var(--game-paper); color:var(--game-ink); border-color:#202a78; }
+.arcade-activity-points { background:var(--game-ink); color:var(--game-gold); }
+.arcade-personal-card { background:var(--game-paper); color:var(--game-ink); border-color:#202a78; }
+.arcade-roster-footer { background:#202a78; color:var(--game-muted); border-color:rgba(9,13,39,.5); }
+
+/* Auth belongs to the same arcade world. */
+.tares-auth-page {
+ min-height:100svh; color:var(--game-paper);
+ background:radial-gradient(circle at 12% 20%,rgba(53,217,232,.16) 0 2px,transparent 3px),
+ radial-gradient(circle at 86% 14%,rgba(255,212,95,.2) 0 3px,transparent 4px),
+ radial-gradient(ellipse at 50% 0%,#303d9b 0%,#191f55 48%,#10143a 100%);
+ background-size:64px 64px,82px 82px,auto; font-family:"Nunito",sans-serif !important;
+}
+.tares-auth-main { isolation:isolate; min-height:calc(100svh - 72px); padding:clamp(24px,5vh,56px) 16px; }
+.tares-auth-card {
+ width:min(100%,620px); border:4px solid var(--game-ink) !important; border-radius:28px;
+ background:linear-gradient(145deg,#fdf9ed,#e9f1ff) !important; color:var(--game-ink) !important;
+ padding:clamp(24px,4vw,44px) !important;
+ box-shadow:0 10px 0 var(--game-ink),0 28px 70px rgba(4,7,30,.42),inset 0 2px 0 #fff !important;
+}
+.tares-auth-card h1 { color:var(--game-ink) !important; font-size:clamp(2.25rem,5vw,3.6rem) !important; line-height:.98; }
+.tares-auth-card h1 span { color:#ed5c50 !important; }
+.tares-auth-card label { color:#26316f !important; font-family:"Chakra Petch",sans-serif !important; font-size:.82rem; font-weight:700; letter-spacing:.08em; }
+.tares-auth-card input:not([type=file]) {
+ min-height:52px; border:2px solid #b5c2e4 !important; border-radius:12px !important;
+ background:#fffefa !important; color:var(--game-ink) !important; font-family:"Nunito",sans-serif !important;
+ font-size:1rem; font-weight:800; box-shadow:inset 0 2px 3px rgba(9,13,39,.06);
+}
+.tares-auth-card input:focus { border-color:var(--game-blue) !important; box-shadow:0 0 0 4px rgba(53,217,232,.2) !important; }
+.tares-auth-card input::placeholder { color:#8792b4 !important; font-family:"Chakra Petch",sans-serif; font-size:.82rem; }
+.tares-auth-card button[type=submit] {
+ min-height:58px; border:3px solid var(--game-ink) !important; border-radius:15px !important;
+ background:linear-gradient(180deg,#ffe88b,#ffc94d) !important; color:var(--game-ink) !important;
+ font-family:"Lilita One",sans-serif !important; font-size:1.4rem; letter-spacing:.04em;
+ box-shadow:0 5px 0 var(--game-ink) !important;
+ transition:transform var(--game-base) var(--game-ease),box-shadow var(--game-base) var(--game-ease),filter var(--game-base) var(--game-ease);
+}
+.tares-auth-card button[type=submit]:hover:not(:disabled) { transform:translateY(2px); box-shadow:0 3px 0 var(--game-ink) !important; }
+.tares-auth-card button[type=submit]:active:not(:disabled) { transform:translateY(5px); box-shadow:none !important; }
+.tares-auth-card button:not([type=submit]) { color:#283579; font-family:"Chakra Petch",sans-serif; font-weight:700; }
+.tares-auth-card button:not([type=submit]):hover { color:#ed5c50; }
+.tares-auth-card > div:first-child { border-radius:999px; background:var(--game-ink); color:var(--game-gold); font-family:"Chakra Petch",sans-serif; letter-spacing:.1em; }
+
+/* Consistent interaction rhythm and reduced-motion behaviour. */
+:where(button,a,[role=button]) { transition-timing-function:var(--game-ease); }
+:where(button,a,[role=button]):active:not(:disabled) { transform:translateY(1px) scale(.985); }
+.arcade-rank-row,.arcade-player-row,.arcade-activity-item,.arcade-chat-message {
+ transition:transform var(--game-base) var(--game-ease),background-color var(--game-base) var(--game-ease),border-color var(--game-base) var(--game-ease);
+}
+@keyframes game-pop-in { from { opacity:0; transform:translateY(10px) scale(.975); } to { opacity:1; transform:translateY(0) scale(1); } }
+@keyframes game-celebrate { 0% { transform:scale(.92); } 60% { transform:scale(1.045); } 100% { transform:scale(1); } }
+.game-enter { animation:game-pop-in var(--game-base) var(--game-ease) both; }
+.game-celebrate { animation:game-celebrate var(--game-slow) var(--game-ease) both; }
+@media(prefers-reduced-motion:reduce) { .game-enter,.game-celebrate { animation:none !important; } }

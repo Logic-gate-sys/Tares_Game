@@ -90,13 +90,13 @@ export function AuthGate() {
 
   
   return (
-    <div className=" bg-background h-full text-on-background min-h-screen flex flex-col font-body-md overflow-x-hidden">
+    <div className="tares-auth-page h-full min-h-screen flex flex-col overflow-x-hidden">
       {state.status === "is-loading" && <Loader isLoading={state.status==="is-loading"} />}
       {state.status === "error" &&
         <MessageBox title={"Auth Error!"} message={(state.error ?? "Authentication failed").split(".")} onClose={() => dispatch(clearAuthMessage())} onContinue={() => dispatch(clearAuthMessage())} />}
       {state.message &&
         <MessageBox title={"Auth Success"} message={state.message.split(".")} onClose={() => dispatch(clearAuthMessage())} onContinue={() => dispatch(clearAuthMessage())} />}
-      <main className="grow flex items-center justify-center relative py-xl px-margin-mobile">
+      <main className="tares-auth-main grow flex items-center justify-center relative">
         {/* Floating Badges */}
         <div className="absolute top-20 left-10 sticker-float hidden lg:block">
           <div className="bg-sky-blue border-2 border-deep-ink p-4 rotate-12 neubrutalist-shadow flex items-center justify-center">
@@ -137,8 +137,8 @@ export function AuthGate() {
         ))}
 
         {/* Access Panel */}
-        <section className="w-full max-w-2xl bg-sky-blue border-4px border-deep-ink p-lg md:p-xl relative neubrutalist-shadow-large mode-transition z-10">
-          <div className="absolute top-6 left-1/2 translate-x-1/2 bg-deep-ink text-paper-white px-md py-xs border-[3px] border-deep-ink font-label-bold uppercase whitespace-nowrap transition-all">
+        <section className="tares-auth-card relative z-10 mode-transition">
+          <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-deep-ink text-paper-white px-5 py-2 border-[3px] border-deep-ink font-label-bold uppercase whitespace-nowrap transition-all">
             {mode === "signup" ? "New Player" : "Returning Player"}
           </div>
 
