@@ -5,8 +5,9 @@ import { getPlayerMatchHistory, getUserDetails, updateUserProfile } from '#contr
 import { UserUpdateSchema } from '#schemas/auth';
 
 const router = Router();
-router.get('/:id/profile', authorize, getUserDetails);
-router.get('/:id/matches', authorize, getPlayerMatchHistory);
+// Read-only competitive profiles and match records expose no private account fields.
+router.get('/:id/profile', getUserDetails);
+router.get('/:id/matches', getPlayerMatchHistory);
 router.patch('/profile', authorize, validateRequestBody(UserUpdateSchema), updateUserProfile);
 
 export default router;
