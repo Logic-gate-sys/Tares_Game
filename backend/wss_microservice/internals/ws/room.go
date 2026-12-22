@@ -57,6 +57,51 @@ type GameRoom struct {
 	userClient *usergrpc.UserGRPCClient
 }
 
+func (gr *GameRoom) currentGameData() events.GameStateData {
+\tdata := gr.gameEngine.CurrentGameData(gr.Room.Id, gr.round, gr.status, gr.timeLeft)
+\tdata.ReadyPlayers = serializeReadyPlayers(gr.readyPlayers)
+\treturn data
+}
+
+func (gr *GameRoom) broadcastRoomEvent(event events.GameStateBroadcast) {
+\tfor client := range gr.Clients {
+\t\tgr.broadCastGameStateToClientNB(client, event)
+\t}
+}
+
+func (gr *GameRoom) broadcastReadyState() {
+\tgr.broadcastRoomEvent(events.GameStateBroadcast{
+\t\tWhich: events.PlayerReady,
+\t\tData: map[string]any{
+\t\t\t"readyPlayers": serializeReadyPlayers(gr.readyPlayers),
+\t\t\t"readyCount": readyCount(gr.readyPlayers),
+\t\t\t"totalPlayers": len(gr.Clients),
+\t\t},
+\t\tMessage: "Player readiness updated",
+\t})
+}
+
+func (gr *GameRoom) sendInteractionError(userID string, message string) {
+\tfor client := range gr.Clients {
+\t\tif strconv.Itoa(int(client.UserId)) == userID {
+\t\t\tselect {
+\t\t\tcase client.errorToClient <- events.ErrorStateBroadcast{Message: message}:
+\t\t\tdefault:
+\t\t\t}
+\t\t\treturn
+\t\t}
+\t}
+}
+
+func (gr *GameRoom) findRoomClient(userID string) *client {
+\tfor client := range gr.Clients {
+\t\tif strconv.Itoa(int(client.UserId)) == userID {
+\t\t\treturn client
+\t\t}
+\t}
+\treturn nil
+}
+
 func (gr *GameRoom) persistCompletedMatch() {
 	if gr.persisted || gr.userClient == nil {
 		return
@@ -121,7 +166,7 @@ func (gr *GameRoom) Run() {
 
 			gr.broadCastGameStateToClientNB(c, events.GameStateBroadcast{
 				Which:   events.ToJoinedClient,
-				Data:    gr.gameEngine.CurrentGameData(gr.Room.Id, gr.round, gr.status, gr.timeLeft),
+				Data:    gr.currentGameData(),
 				Message: "Welcome to Arena",
 			})
 			for client := range gr.Clients {
