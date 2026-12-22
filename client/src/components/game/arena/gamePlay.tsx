@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
-import { useAnimation, usePrefersReducedMotion } from '../../animation';
+import { GAME_MOTION, useAnimation, usePrefersReducedMotion } from '../../animation';
 import { MatchResults } from './matchResults';
 
 interface GameplayArenaProps {
@@ -36,7 +36,7 @@ export const GameplayArena = ({ isOwner, status, timeLeft = 0, round = 0, scramb
     const tween = gsap.fromTo(
       node,
       { y: -8, opacity: 0.82 },
-      { y: 0, opacity: 1, duration: 0.24, ease: 'power2.out', overwrite: 'auto' }
+      { y: 0, opacity: 1, duration: GAME_MOTION.duration, ease: GAME_MOTION.ease, overwrite: 'auto' }
     );
     return () => tween.kill();
   }, [status, round, prefersReducedMotion]);
@@ -49,7 +49,7 @@ export const GameplayArena = ({ isOwner, status, timeLeft = 0, round = 0, scramb
     const tween = gsap.fromTo(
       tiles,
       { y: 12, rotate: -4, opacity: 0 },
-      { y: 0, rotate: 0, opacity: 1, duration: 0.3, stagger: 0.035, ease: 'back.out(1.5)', overwrite: 'auto' }
+      { y: 0, rotate: 0, opacity: 1, duration: GAME_MOTION.enter, stagger: GAME_MOTION.stagger, ease: GAME_MOTION.ease, overwrite: 'auto' }
     );
     return () => tween.kill();
   }, [scramble, prefersReducedMotion]);
