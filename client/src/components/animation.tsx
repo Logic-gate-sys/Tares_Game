@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { gsap } from "gsap";
 
+export const GAME_MOTION = { ease: "power3.out", duration: 0.28, enter: 0.32, stagger: 0.045 } as const;
+gsap.defaults({ ease: GAME_MOTION.ease, duration: GAME_MOTION.duration });
+
 type ScatteredLetter = {
   id: number;
   char: string;
@@ -68,7 +71,7 @@ export function useAnimation() {
       top: "0",
       pointerEvents: "none",
       zIndex: "1000",
-      fontFamily: '"Bricolage Grotesque", sans-serif',
+      fontFamily: '"Lilita One", sans-serif',
       fontWeight: "800",
       color: "#121721",
       fontSize: "20px",
