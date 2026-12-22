@@ -4,6 +4,7 @@ import { Provider } from "react-redux";
 import { store } from "#store/store";
 import { UIProvider } from "./context/uiContext";
 import { GlobalStats } from "#pages/globalStats";
+import { PlayerProfile } from "#pages/playerProfile";
 
 function App() {
   return (
@@ -16,6 +17,7 @@ function App() {
               <Route path="/global-stats" element={<GlobalStats/> } />
             </Route>
             <Route element={<AuthGate />}>
+              <Route path="/players/:id" element={<PlayerProfile />} />
               <Route element={<GameLobbyGate />}>
                 <Route path="/game/lobby" element={<Lobby />} />
                 <Route element={<ArenaGate />} >
