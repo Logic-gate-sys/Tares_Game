@@ -34,7 +34,8 @@ type ActiveRoom struct {
 	LetterSet  *LetterSet
 	UsedWords  map[string]int // word → name
 	Scores     []Score   // name → their current score
-	WordCounts map[int]int    // player id → accepted submissions
+	WordCounts      map[int]int // player id → accepted submissions in the current round
+	MatchWordCounts map[int]int // player id → accepted submissions across the match
 	StartedAt  time.Time         `json:"started_at"`
 	Done       chan struct{}
 	mu         sync.Mutex
@@ -79,7 +80,8 @@ func NewGame(roomId string) *Game {
 			ID:         roomId,
 			Scores:     []Score{}, // scores of all players
 			UsedWords:  make(map[string]int),
-			WordCounts: make(map[int]int),
+			WordCounts:      make(map[int]int),
+			MatchWordCounts: make(map[int]int),
 			Done:       make(chan struct{}),
 		},
 		// By default assuming duration per round is 60 seconds
@@ -114,6 +116,7 @@ func (g *Game) Reset() {
 	g.ActiveRoom.UsedWords = make(map[string]int)
 	g.ActiveRoom.Scores = []Score{} // scores of all players
 	g.ActiveRoom.WordCounts = make(map[int]int)
+	g.ActiveRoom.MatchWordCounts = make(map[int]int)
 }
 
 // ScoreSubmission validates a word, rejects duplicate submissions for the
@@ -149,6 +152,10 @@ func (g *Game) ScoreSubmission(playerID int, word string, diff engine.Difficulty
 		}
 	}
 	g.ActiveRoom.WordCounts[playerID]++
+	if g.ActiveRoom.MatchWordCounts == nil {
+		g.ActiveRoom.MatchWordCounts = make(map[int]int)
+	}
+	g.ActiveRoom.MatchWordCounts[playerID]++
 	return score, nil
 }
 
@@ -197,6 +204,21 @@ func (g *Game) GenerateStatsReport() events.GameStateBroadcast {
 			Scores: g.ActiveRoom.Scores,
 		},
 	}
+}
+
+
+// CompletedMatchWordCounts returns a copy of accepted word totals accumulated
+// across every round in the current match. The returned map is keyed by the
+// decimal user ID to match the user-service persistence payload.
+func (g *Game) CompletedMatchWordCounts() map[string]int {
+	g.mux.Lock()
+	defer g.mux.Unlock()
+
+	counts := make(map[string]int, len(g.ActiveRoom.MatchWordCounts))
+	for id, count := range g.ActiveRoom.MatchWordCounts {
+		counts[strconv.Itoa(id)] = count
+	}
+	return counts
 }
 
 // CurrentGameData fetches current game state data for a given room and return 
