@@ -1,187 +1,188 @@
-# TARES GAME 
+# Tares
 
-### What Is It All About?
-It's all about the fun of wordscrable game, but this time delivered over websocket with real-time capabilities so you can challenge your friends or even complete strangers to a 'fight'. 
-Tares delivers the multiplayer capability of word scrable with intuitive UI that aims to help you relax while you have fun playing wordscrable with your friends
-- Tares help you polish your spelling and critical thinking & problem solving abilities while you enjoy and beat/be beaten to a fight.
+Tares is a real-time, competitive multiplayer word game. Players join rooms, solve server-generated scrambled-word challenges, and compete for the highest score across a timed match.
 
-## Technical Diagrams 
-The App combines two current microservices, handling user stats, websocket connections and room managements as well as live updates broadcasting. This feature combine with intuitive UI elements help you focus on the game while the engine does the heavy light. 
+The repository contains a React web client, a Go game/WebSocket service, a TypeScript user service, and the infrastructure that connects them.
 
-```mermaid
-flowchart TD
-    CLIENT["Web Browser"]:::client
-    NGINX["Reverse Proxy"]:::gateway
+## Product and gameplay
 
-    CLIENT <--> NGINX
+A match currently has three rounds:
 
-    subgraph Backend
-        direction LR
+| Stage | Duration / rule |
+| --- | --- |
+| Start countdown | 15 seconds |
+| Each playing round | 60 seconds |
+| Total rounds | 3 |
+| Difficulty | Easy in round 1, medium in round 2, hard in round 3 |
+| Match controls | The room owner can start, pause, resume, and restart a finished match |
 
-        subgraph User_Microservice
-            direction LR
-            User_APIs["REST API microservice"]:::service
-            DB1[("User database")]:::database
-            User_APIs <--> DB1
-        end
+The game service is authoritative for round state, word validation, scoring, and live game broadcasts. The client displays the state received from the server; it should not independently advance the game timer or calculate competitive scores.
 
-        subgraph Game_Microservice
-            direction LR
-            Game_Engine["Game engine + WebSocket"]:::service
-            DB2[("Game database")]:::database
-            Game_Engine <--> DB2
-        end
+### Typical player flow
 
-        subgraph Merch_Microservice
-            direction LR
-            Merch["Merch service (coming soon)"]:::pending
-            DB3[("Merch database")]:::database
-            Merch <--> DB3
-        end
-    end
+1. Register or sign in through the user service.
+2. Open the game lobby and browse available rooms.
+3. Create a room or request to join an available room.
+4. The room owner accepts or rejects a join request.
+5. Accepted players enter the room and wait for the owner to start.
+6. The server broadcasts the countdown and then the current scrambled word.
+7. Players submit words while the round is active. The server validates submissions and broadcasts score updates.
+8. After three rounds, the server finishes the match and asks the user service to record the completed match results.
 
-    NGINX <-->|HTTP| User_APIs
-    NGINX <-->|WebSocket| Game_Engine
-    Game_Microservice <-->|gRPC| User_Microservice
-    User_Microservice <-->|gRPC| Merch_Microservice
+Only the room owner can start, pause, or resume the match. A finished match can be restarted by the owner.
 
-    classDef client fill:#eaf7ea,stroke:#3a7d44,stroke-width:1.5px
-    classDef gateway fill:#f3e8fd,stroke:#7b4fa0,stroke-width:1.5px
-    classDef service fill:#e8f0fe,stroke:#4a6fa5,stroke-width:1.5px
-    classDef database fill:#fef6e4,stroke:#b08500,stroke-width:1.5px
-    classDef pending fill:#f5f5f5,stroke:#888888,stroke-width:1.5px,stroke-dasharray:5 5
-```
-
-### The sequence of user Experience: 
-- User create account/login via the web client
-- User lands in a game lobby where they can create their own rooms online and make them available to others
-- Or Request to join and available online room. 
-- Once room join request is resolved either 'accpeted' or 'rejected' user may join the room automatically or be kicked out. 
-- When user gets in the game room, they're make aware when room owner starts game and receives a 15 seconds counddown time, after which the game starts
-- Scramble is generate by server and sent to all connected clients in a room , and each players answers are match with words using a determined criteria to award marks. 
-- When user leaves room unexpectedly, they're ejected from game.
-- Only Room owner can stop/start/pause game. 
+## Architecture
 
 ```mermaid
-sequenceDiagram
-    autonumber
-    actor Player as Player Browser
-    actor Owner as Room Owner Browser
-    participant NGINX as Reverse Proxy
-    participant UAPI as REST API microservice
-    participant UDB as User database
-    participant GE as Game engine + WebSocket
-    participant GDB as Game database
+flowchart TB
+  Browser[React web client]
+  Gateway[Nginx gateway]
+  User[User service - Node.js / Express / TypeScript]
+  Game[Game service - Go / WebSocket]
+  UserDB[(User PostgreSQL database)]
+  GameDB[(Game PostgreSQL database)]
+  Redis[(Redis)]
 
-    Note over Player,GDB: 1. Account creation and login
-    Player->>NGINX: POST /signup or /login
-    NGINX->>UAPI: Forward request
-    UAPI->>UDB: Create user or verify credentials
-    UDB-->>UAPI: User record
-    alt Credentials valid
-        UAPI-->>NGINX: 200 OK with session token
-        NGINX-->>Player: Session token
-        Player->>NGINX: WebSocket upgrade with token
-        NGINX->>GE: Forward upgrade
-        GE->>UAPI: Validate token
-        UAPI-->>GE: User identity
-        GE-->>Player: Connected to lobby
-    else Invalid credentials
-        UAPI-->>NGINX: 401 Unauthorized
-        NGINX-->>Player: Show error
-    end
-
-    Note over Owner,GDB: 2. Room creation in the lobby
-    Owner->>NGINX: WebSocket message create_room
-    NGINX->>GE: Forward message
-    GE->>GDB: Insert room with owner and status open
-    GDB-->>GE: room_id
-    GE-->>Owner: room_created
-    GE-->>Player: Lobby room list updated
-
-    Note over Player,GDB: 3. Join request and owner decision
-    Player->>NGINX: WebSocket message join_request room_id
-    NGINX->>GE: Forward message
-    GE->>GDB: Store pending request
-    GE-->>Owner: join_request_received
-    alt Owner accepts
-        Owner->>NGINX: WebSocket message resolve_request accept
-        NGINX->>GE: Forward message
-        GE->>GDB: Add player to room members
-        GE-->>Player: join_accepted and auto-join room
-        GE-->>Owner: member_joined
-        GE-->>Player: member_joined
-    else Owner rejects
-        Owner->>NGINX: WebSocket message resolve_request reject
-        NGINX->>GE: Forward message
-        GE->>GDB: Mark request rejected
-        GE-->>Player: join_rejected and return to lobby
-    end
-
-    Note over Owner,GDB: 4. Owner starts game with 15-second countdown
-    Owner->>GE: start_game
-    GE-->>Owner: Countdown started
-    GE-->>Player: Game starting in 15 seconds
-    loop Every second until countdown ends
-        GE-->>Owner: countdown tick
-        GE-->>Player: countdown tick
-    end
-    GE->>GE: Generate scramble
-    GE->>GDB: Save round and scramble
-    GE-->>Owner: scramble broadcast
-    GE-->>Player: scramble broadcast
-
-    Note over Player,GDB: 5. Answer submission and scoring
-    loop Each answer during the round
-        Player->>GE: submit_answer word
-        GE->>GE: Match word against scramble and apply scoring rule
-        GE->>GDB: Record answer and marks
-        GE-->>Player: answer_result with marks
-        GE-->>Owner: score_update
-    end
-
-    Note over Owner,GDB: 6. Owner controls game state
-    alt Owner pauses, stops, or starts game
-        Owner->>GE: pause_game, stop_game, or resume_game
-        GE->>GDB: Update game status
-        GE-->>Owner: game_state_changed
-        GE-->>Player: game_state_changed
-    else Non-owner tries to control game
-        Player->>GE: pause_game, stop_game, or start_game
-        GE-->>Player: error not_room_owner
-    end
-
-    Note over Player,GDB: 7. Unexpected disconnect
-    Player--xGE: Connection lost
-    GE->>GDB: Remove player from room
-    GE->>GE: Eject player from game
-    GE-->>Owner: player_left
+  Browser -->|HTTP API| Gateway
+  Browser <-->|WebSocket| Gateway
+  Gateway --> User
+  Gateway --> Game
+  User <--> UserDB
+  Game <--> GameDB
+  Game -->|gRPC user and match operations| User
+  User -.-> Redis
+  Game -.-> Redis
 ```
 
-## Demo 
+### Components
 
+| Component | Responsibility | Main location |
+| --- | --- | --- |
+| Web client | Screens, navigation, client state, room and game interactions | `client/` |
+| User service | Registration, authentication, profiles, player statistics and completed-match records | `backend/user_microservice/` |
+| Game service | Room lifecycle, WebSocket sessions, word engine, scoring and match lifecycle | `backend/wss_microservice/` |
+| Gateway | Routes HTTP requests and upgrades WebSocket connections | `nginx.conf` |
+| Databases | Separate persistence for user and game-service data | Docker Compose |
+| Redis | Supporting infrastructure used by the services | Docker Compose |
 
-## User install and Testing Guide 
-### Reqirements to run game locally 
-  - Go 1.26.3  or later version 
-  - Docker Desktop installed on your machine 
-  - Nodejs v24+ & Npm locally install and running 
-  - A Web browser ideally Google Chrome 
+The browser reaches the services through Nginx. The gateway exposes the user-service routes under `/api/v1` and the game-service room and WebSocket routes under `/api/v1`. The game service calls the user service over gRPC for user-related operations, including recording completed matches.
 
-  ### Docker workflow
-  - In your terminal optimally bash terminal follow these commands appropriately:
-  ```bash 
-    make dev # This spins up the required docker containers needed to run the up and concurrently spin up the web client
-  ```
-  ```bash 
-    make down # Spins donw all docker resources and webclient concurrently
-  ```
-  
-## Contributing 
-  A stable version of this app needs to be released before any contributions will be accepted. If this projects interests you and you think you can make use of it or even add some cool new features always consider to DM or email.
- 
+## Repository layout
 
-## Known Issues 
-  - No Merch features in current version 
-  - App not currently deployed to the cloud - I'm fixing some minor bugs and will be delivering the live version soon 
-## Buy Me a Coffee
+```text
+.
+├── client/                         # React + TypeScript + Vite application
+│   ├── src/components/             # Shared and feature UI components
+│   ├── src/pages/                  # Route-level screens
+│   ├── src/store/                  # Redux state, API services and WebSocket middleware
+│   └── tests/                      # Client tests
+├── backend/
+│   ├── user_microservice/          # Express user and statistics API
+│   ├── wss_microservice/           # Go rooms, WebSocket and game engine
+│   └── proto/                      # Shared gRPC protocol definitions
+├── nginx.conf                      # Local gateway configuration
+├── docker-compose.yaml             # Development, production and test services
+└── Makefile                        # Common development and test commands
+```
+
+## Requirements
+
+For the standard development workflow:
+
+- Docker with the Docker Compose plugin
+- Node.js 24 or later and npm
+- A modern browser
+
+Go 1.26.3 is required to run or test the Go service directly on the host. The Go service is built in its Docker image for the normal Compose workflow.
+
+## Run locally
+
+From the repository root:
+
+```bash
+make install
+```
+
+This installs the user-service and client npm dependencies and downloads Go modules for the game service.
+
+Start the development environment:
+
+```bash
+make dev
+```
+
+The client npm development script starts the Vite client and the Compose backend services concurrently. The client is served by Vite; the local Nginx gateway listens on port 80.
+
+To stop the Compose services:
+
+```bash
+make down
+```
+
+To follow service logs:
+
+```bash
+make logs
+```
+
+To see the available Make targets:
+
+```bash
+make help
+```
+
+### Local service endpoints
+
+| Service | Local address |
+| --- | --- |
+| Vite client | `http://localhost:5173` (unless Vite selects another port) |
+| Nginx gateway health check | `http://localhost/health` |
+| User-service API documentation | `http://localhost/api/v1/docs` |
+| Game-service WebSocket | `ws://localhost/api/v1/ws` |
+| User service direct HTTP port | `http://localhost:3000` |
+| Game service direct HTTP port | `http://localhost:8082` |
+
+The WebSocket handshake accepts the authentication token as documented in the game service OpenAPI specification. Prefer the authorization header where the client supports it; browser WebSocket clients may need the documented query-token option.
+
+## Tests and checks
+
+Run the repository test targets:
+
+```bash
+make test
+```
+
+This runs the user-service tests, Go service tests, and client tests. The user-service package's default `npm test` script runs Vitest in watch mode; the Makefile delegates to that script, so use the explicit one-shot commands below in CI or non-interactive environments.
+
+Run focused checks:
+
+```bash
+cd client && npm test -- --run
+cd backend/user_microservice && npm run test:unit
+cd backend/user_microservice && npm run test:integration
+cd backend/user_microservice && npm run typecheck
+cd backend/wss_microservice && go test ./...
+```
+
+The user-service integration tests require a PostgreSQL test database configured through its test environment. Do not point test configuration at a development or production database.
+
+## API and protocol documentation
+
+- User-service HTTP API: `backend/user_microservice/ARCHITECTURE.md` and the running Swagger UI at `/api/v1/docs`.
+- Game-service HTTP and WebSocket contract: `backend/wss_microservice/internals/docs/openapi.yaml`.
+- Client game-state overview: `client/src/store/state-machine.md`.
+
+The OpenAPI document describes the game service's HTTP routes and WebSocket message shapes. It does not replace the implementation as the source of truth for runtime behaviour.
+
+## Current scope and known limitations
+
+- The merchandise service shown in the original architecture concept is not implemented.
+- The current game flow is room-based; this README does not claim that automated matchmaking, ranked queues, tournaments, or a complete competitive season system are implemented.
+- Some client controls and game-state interactions are still under development. See the repository's open issues for tracked work.
+- Deployment and production operations should be treated separately from the local development workflow documented here.
+
+## Contributing
+
+Use an issue to describe a proposed change before implementation. Work on a dedicated branch, keep the change focused, run the relevant checks, and submit a pull request against `main`. Link the pull request to its issue so the issue can be closed automatically when the pull request is merged.
+
+Prefer small, reviewable changes over unrelated refactors. Update the relevant documentation whenever behaviour, configuration, or developer workflows change.
