@@ -60,6 +60,7 @@ export function Arena() {
   const scrambleRef = useRef<HTMLDivElement>(null);
   const previousScramble = useRef(scramble);
   const previousPhase = useRef({ status, round: currentRound });
+  const shareTimer = useRef<number | null>(null);
 
   const rankedPlayers = useMemo(
     () => [...playersStats].sort((a, b) => b.cumlativeScore - a.cumlativeScore || a.name.localeCompare(b.name)),
@@ -106,8 +107,8 @@ export function Arena() {
   }, [status, scramble]);
 
   useEffect(() => () => {
-    if (shareMessage) window.clearTimeout(window.setTimeout(() => setShareMessage(""), 0));
-  }, [shareMessage]);
+    if (shareTimer.current !== null) window.clearTimeout(shareTimer.current);
+  }, []);
 
   const send = () => {
     const answer = word.trim();
@@ -158,7 +159,11 @@ export function Arena() {
     } catch {
       setShareMessage("COPY NOT AVAILABLE IN THIS BROWSER");
     }
-    window.setTimeout(() => setShareMessage(""), 2200);
+    if (shareTimer.current !== null) window.clearTimeout(shareTimer.current);
+    shareTimer.current = window.setTimeout(() => {
+      setShareMessage("");
+      shareTimer.current = null;
+    }, 2200);
   };
 
   return (
