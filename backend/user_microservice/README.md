@@ -1,167 +1,117 @@
-# Tares User Microservice
+# User service
 
-An Express and TypeScript microservice for user registration, authentication, password recovery, and authenticated profile access in the Tares platform.
+The Tares user service is a Node.js and TypeScript Express application. It provides account registration and login, password-reset endpoints, authenticated profile operations, leaderboard and champion statistics, and a gRPC interface used by the game service.
 
-The service uses PostgreSQL with Drizzle ORM, Zod request validation, signed bearer tokens, and Node.js password hashing.
+## Requirements
 
-## Prerequisites
-
-Make sure you have the following software installed:
-
-- Node.js 24.0.0 or later
+- Node.js 24 or later
 - npm
-- Git
-- Docker 
+- PostgreSQL
+- Docker is used by the repository's standard local development workflow
 
-The service uses PostgreSQL for user data. A running PostgreSQL instance and a database for the service are required for the authentication routes and integration tests.
+## Install
 
-## Installation
-
-Clone the repository and enter the user microservice directory:
+From this directory:
 
 ```bash
-git clone <repository-url>
-cd micro-services/user_microservice
+npm ci --legacy-peer-deps
 ```
 
-Install the dependencies:
+## Environment
 
-```bash
-npm install
-```
+The service loads environment variables from a file in the service working directory:
 
-## Configuration
+- `.env` when `NODE_ENV=development`
+- `.env.test` when `NODE_ENV=test`
 
-Environment files are stored in `src/config` and are selected using `NODE_ENV`.
+In Docker, Compose supplies the environment variables. Create local files as needed; do not commit real credentials.
 
-Create or update the environment file for the environment you want to run:
-
-```text
-src/config/.env.development
-src/config/.env.production
-src/config/.env.staging
-src/config/.env.test
-```
-
-Define the following variables:
+Required variables:
 
 ```dotenv
-# Express server port
 SERVER_PORT=3000
-
-# PostgreSQL connection URL
-DATABASE_URL=postgresql://username:password@localhost:5432/tares
-
-# Secret used to sign authentication and password-reset tokens.
-# Use a long, random value outside local development.
-AUTH_SECRET=replace-with-a-long-random-secret
+DATABASE_URL=postgresql://username:password@localhost:5432/tares_users
+AUTH_SECRET=replace-with-a-random-secret-at-least-32-characters-long
 ```
 
-The test suite loads `src/config/.env.test`. Its `DATABASE_URL` should point to a dedicated test database so test data cannot affect development or production or staging data.
+Optional variables:
+
+```dotenv
+JWT_EXPIRES_IN=7d
+ALLOWED_ORIGINS=http://localhost:5173
+CLOUDINARY_URL=cloudinary://...
+```
+
+`ALLOWED_ORIGINS` is a comma-separated list. The service validates the environment at startup and exits if required values are missing or invalid.
+
+## Run
+
+Start the service directly:
+
+```bash
+NODE_ENV=development npm run dev
+```
+
+The HTTP server listens on `SERVER_PORT` and the gRPC server listens on port `50051`. The server applies Drizzle migrations during startup.
+
+For the complete application, use the repository-root workflow:
+
+```bash
+make install
+make dev
+```
+
+## HTTP routes
+
+The service is mounted under `/api/v1`.
+
+| Method | Route | Authentication | Purpose |
+| --- | --- | --- | --- |
+| POST | `/api/v1/auth/register` | No | Register an account |
+| POST | `/api/v1/auth/signup` | No | Registration alias |
+| POST | `/api/v1/auth/login` | No | Sign in |
+| POST | `/api/v1/auth/forgot-password` | No | Request password reset |
+| POST | `/api/v1/auth/reset-password` | No | Confirm password reset |
+| GET | `/api/v1/users/:id/profile` | Yes | Read a user profile |
+| PATCH | `/api/v1/users/profile` | Yes | Update the authenticated user's profile |
+| GET | `/api/v1/stats/leaderboard` | No route-level auth middleware | Read leaderboard data |
+| GET | `/api/v1/stats/global/champions` | No route-level auth middleware | Read global champion data |
+| GET | `/api/v1/docs` | No | Swagger UI |
+
+Authentication routes and request validation are implemented in `src/routes`. See `ARCHITECTURE.md` for request and response details. The live Swagger UI is the interactive API reference.
 
 ## Database
 
-Run the docker-compose.yaml in the root directory micro-services/ to start the PostgresSQL database and set its connection URL in the selected environment file usin:
+PostgreSQL access is configured through `DATABASE_URL`. Drizzle schema definitions are in `src/db/schema.ts`; migration files are in `drizzle/`. The service applies migrations during startup.
 
-```bash
-docker compose up --build --remove-orphans
-```
+The user database includes account and profile data, token records, player statistics, seasons, and completed match results. The game service communicates with the user service over gRPC for user-related operations.
 
-The service connects through `DATABASE_URL`. The `users` table must exist before using the authentication routes. The integration test global setup creates the table when running the test suite and clears test records between tests.
+## Tests and type checking
 
-The user table stores:
-
-- Email and username
-- A hashed password
-- Permission level
-- Rank and profile fields
-- Score and creation timestamp
-
-## Usage
-
-### Development mode
-
-Start the service with the development environment:
-
-```bash
-npm run dev
-```
-
-The server listens on `SERVER_PORT` and watches the `src` directory for changes.
-
-The application is served at:
-
-```text
-http://localhost:3000
-```
-
-### Production mode
-
-The project currently provides a development start script rather than a separate production build script. For a production deployment, set `NODE_ENV=production`, provide `src/config/.env.production`, and run the TypeScript entrypoint with a process manager appropriate for your deployment environment.
-
-The production environment file must contain a valid PostgreSQL `DATABASE_URL` and a strong, private `AUTH_SECRET`.
-
-## Tests
-
-Unit tests are located in `tests/unit`. They test repository behavior with isolated database and crypto boundaries.
-
-Integration tests are located in `tests/integration`. They send real HTTP requests to the Express application using Supertest and execute against the PostgreSQL database configured by `src/config/.env.test`.
-
-Run all tests:
-
-```bash
-npm test
-```
-
-Run only unit tests:
+Run the one-shot test commands:
 
 ```bash
 npm run test:unit
-```
-
-Run only integration tests:
-
-```bash
 npm run test:integration
-```
-
-Run the TypeScript check:
-
-```bash
 npm run typecheck
 ```
 
-## API Reference
+The package's `npm test` script starts Vitest in watch mode with coverage. Integration tests require a dedicated test PostgreSQL database. Configure `.env.test` to point to that database; never use a development or production database for tests.
 
-Interactive Swagger UI is available at:
+## Project structure
 
 ```text
-http://localhost:3000/docs
+src/
+├── config/       # Database configuration
+├── controllers/  # HTTP request handlers
+├── db/           # Drizzle schema and migration setup
+├── middlewares/  # Authentication, validation and error handling
+├── repositories/# Database access
+├── routes/       # Express route definitions
+├── schemas/      # Zod request schemas
+├── services/     # Application services
+└── server.ts     # HTTP and gRPC startup
+tests/
+├── unit/
+└── integration/
 ```
-
-The OpenAPI document is defined in `openapi.yaml` and is served through the documentation route. using `yamljs` & `swagger-ui-express`.
-`yamljs` converts the yaml file into a `json` document which is then served with the `swagger-ui-express` package at the /docs route. 
-
-Current authentication endpoints:
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `POST` | `/api/v1/auth/register` | Register a new user |
-| `POST` | `/api/v1/auth/login` | Sign in and receive a bearer token |
-| `POST` | `/api/v1/auth/forgot-password` | Request a password-reset token |
-| `POST` | `/api/v1/auth/reset-password` | Set a new password with a valid reset token |
-| `GET` | `/api/v1/users/me` | Return the authenticated user's profile |
-
-Send the token returned by register or login in the authorization header:
-
-```http
-Authorization: Bearer <token>
-```
-
-## Authors
-
-- Logic Gate
-
-## Licence
-
-ISC
