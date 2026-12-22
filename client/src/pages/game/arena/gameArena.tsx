@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { gsap } from "gsap";
@@ -45,8 +45,21 @@ function statusLabel(status: string) {
 export function Arena() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { room, gameState, timer = 0, round, scramble, wordCounts = {}, liveFeed, playersStats, activeUserStats } =
-    useSelector((state: RootState) => state.arena);
+  const {
+    room,
+    gameState,
+    timer = 0,
+    round,
+    scramble,
+    wordCounts = {},
+    liveFeed,
+    playersStats,
+    activeUserStats,
+    chatMessages,
+    reactions,
+    readyPlayers,
+    interactionNotice,
+  } = useSelector((state: RootState) => state.arena);
   const { user } = useSelector((state: RootState) => state.auth);
   const playerId = user?.id;
   const isOwner = room?.ownerId !== undefined && playerId !== undefined && String(room.ownerId) === String(playerId);
@@ -56,6 +69,8 @@ export function Arena() {
   const [word, setWord] = useState("");
   const [showRules, setShowRules] = useState(false);
   const [shareMessage, setShareMessage] = useState("");
+  const [socialTab, setSocialTab] = useState<"chat" | "words">("chat");
+  const [chatDraft, setChatDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const scrambleRef = useRef<HTMLDivElement>(null);
   const previousScramble = useRef(scramble);
@@ -73,6 +88,8 @@ export function Arena() {
   const totalWords = Object.values(wordCounts).reduce((sum, count) => sum + count, 0);
   const timerProgress = Math.max(0, Math.min(100, (timer / ROUND_LENGTH_SECONDS) * 100));
   const latestActivity = liveFeed.slice(-8).reverse();
+  const isReady = readyPlayers[String(playerId ?? "")] ?? false;
+  const readyCount = Object.values(readyPlayers).filter(Boolean).length;
 
   useEffect(() => {
     if (reducedMotion || !scramble || scramble === previousScramble.current) {
@@ -150,6 +167,27 @@ export function Arena() {
   const restart = () => dispatch(pushToGameRoom({
     type: "in:game",
     payload: { action: "RESTART_GAME", value: { userId: playerId ?? 0 } },
+  }));
+
+  const toggleReady = () => dispatch(pushToGameRoom({
+    type: "in:game",
+    payload: { action: "SET_READY", value: { ready: !isReady } },
+  }));
+
+  const sendChat = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const message = chatDraft.trim();
+    if (!message) return;
+    dispatch(pushToGameRoom({
+      type: "in:game",
+      payload: { action: "SEND_CHAT", value: { message } },
+    }));
+    setChatDraft("");
+  };
+
+  const sendReaction = (reaction: string) => dispatch(pushToGameRoom({
+    type: "in:game",
+    payload: { action: "SEND_REACTION", value: { reaction } },
   }));
 
   const shareRoom = async () => {
@@ -231,7 +269,9 @@ export function Arena() {
                   <div className={`arcade-avatar bg-gradient-to-br ${avatarPalettes[index % avatarPalettes.length]}`}>{initials(player.name)}</div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-headline-md text-sm">{player.name}{player.id === playerId ? <span className="ml-1 text-[10px] text-[#5962d8]">YOU</span> : null}</p>
-                    <p className="font-label-mono text-[10px] font-bold uppercase text-[#424a9c]/70">{index === 0 ? "TOP PLAYER" : `PLAYER #${index + 1}`}</p>
+                    <p className="font-label-mono text-[10px] font-bold uppercase text-[#424a9c]/70">
+                      {readyPlayers[String(player.id)] ? "READY TO PLAY" : index === 0 ? "TOP PLAYER" : `PLAYER #${index + 1}`}
+                    </p>
                   </div>
                   <strong className="arcade-score">{player.cumlativeScore}</strong>
                 </div>
@@ -239,7 +279,7 @@ export function Arena() {
             </div>
             <div className="arcade-roster-footer">
               <span className="material-symbols-outlined">military_tech</span>
-              <span>{room?.capacity ? `${rankedPlayers.length} / ${room.capacity} SLOTS` : `${rankedPlayers.length} IN ROOM`}</span>
+              <span>{readyCount}/{rankedPlayers.length} READY · {room?.capacity ? `${rankedPlayers.length}/${room.capacity} SLOTS` : `${rankedPlayers.length} IN ROOM`}</span>
             </div>
           </aside>
 
@@ -323,10 +363,18 @@ export function Arena() {
             </div>
 
             <div className="arcade-primary-actions">
-              {status === "WAITING" && isOwner ? (
-                <button type="button" onClick={start} className="arcade-ready-button"><span className="material-symbols-outlined">play_arrow</span> START MATCH</button>
-              ) : status === "WAITING" ? (
-                <div className="arcade-waiting-button"><span className="material-symbols-outlined">hourglass_top</span> WAITING FOR THE HOST</div>
+              {status === "WAITING" ? (
+                <>
+                  <button type="button" onClick={toggleReady} className={`arcade-ready-toggle ${isReady ? "is-ready" : ""}`}>
+                    <span className="material-symbols-outlined">{isReady ? "check_circle" : "radio_button_unchecked"}</span>
+                    {isReady ? "I'M READY!" : "I'M READY"}
+                  </button>
+                  {isOwner ? (
+                    <button type="button" onClick={start} className="arcade-ready-button"><span className="material-symbols-outlined">play_arrow</span> START MATCH</button>
+                  ) : (
+                    <div className="arcade-waiting-button"><span className="material-symbols-outlined">hourglass_top</span> WAITING FOR THE HOST</div>
+                  )}
+                </>
               ) : status === "PAUSED" && isOwner ? (
                 <button type="button" onClick={togglePause} className="arcade-ready-button"><span className="material-symbols-outlined">play_arrow</span> RESUME MATCH</button>
               ) : status === "PLAYING" && isOwner ? (
@@ -344,27 +392,75 @@ export function Arena() {
             <div className="arcade-panel-heading">
               <div>
                 <p>HAPPENING NOW</p>
-                <h2>LIVE ACTIVITY</h2>
+                <h2>ROOM SOCIAL</h2>
               </div>
               <span className="arcade-live-dot" aria-label="Live" />
             </div>
-            <div className="arcade-activity-list" aria-live="polite">
-              {latestActivity.length === 0 ? (
-                <div className="arcade-activity-empty">
-                  <span className="material-symbols-outlined">bolt</span>
-                  <p>Word submissions will show up here as the round heats up.</p>
+            <div className="arcade-social-tabs" role="tablist" aria-label="Room activity">
+              <button type="button" role="tab" aria-selected={socialTab === "chat"} onClick={() => setSocialTab("chat")}>CHAT <span>{chatMessages.length}</span></button>
+              <button type="button" role="tab" aria-selected={socialTab === "words"} onClick={() => setSocialTab("words")}>WORD FEED</button>
+            </div>
+
+            {socialTab === "chat" ? (
+              <>
+                <div className="arcade-chat-list" aria-live="polite">
+                  {chatMessages.length === 0 ? (
+                    <div className="arcade-activity-empty">
+                      <span className="material-symbols-outlined">forum</span>
+                      <p>Say hello to the room. Keep it friendly and hype each other up!</p>
+                    </div>
+                  ) : chatMessages.slice(-30).map((message) => (
+                    <div key={`${message.id}-${message.createdAt}`} className={`arcade-chat-message ${message.id === playerId ? "is-mine" : ""}`}>
+                      <div className="arcade-activity-avatar">{initials(message.name)}</div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="truncate font-headline-md text-xs">{message.id === playerId ? "YOU" : message.name}</p>
+                          <time className="shrink-0 text-[9px] text-[#6c70aa]">{new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                        </div>
+                        <p className="mt-1 break-words text-xs leading-relaxed">{message.message}</p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ) : latestActivity.map((item, index) => (
-                <div className="arcade-activity-item" key={`${item.id ?? item.user}-${item.word}-${liveFeed.length - index}`}>
-                  <div className="arcade-activity-avatar">{initials(item.user)}</div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-headline-md text-sm">{item.user}</p>
-                    <p className="text-xs text-[#4d5498]">found <strong className="text-[#252b86]">{item.word.toUpperCase()}</strong></p>
+                {interactionNotice && <p role="alert" className="mx-3 mb-2 rounded-lg bg-[#ffe0e0] px-3 py-2 text-xs font-semibold text-[#8b253b]">{interactionNotice}</p>}
+                <form onSubmit={sendChat} className="arcade-chat-form">
+                  <label htmlFor="room-chat-message" className="sr-only">Message the room</label>
+                  <input id="room-chat-message" value={chatDraft} onChange={(event) => setChatDraft(event.target.value.slice(0, 180))} maxLength={180} placeholder="Chat with the room…" />
+                  <button type="submit" disabled={!chatDraft.trim()} aria-label="Send message"><span className="material-symbols-outlined">send</span></button>
+                </form>
+              </>
+            ) : (
+              <div className="arcade-activity-list" aria-live="polite">
+                {latestActivity.length === 0 ? (
+                  <div className="arcade-activity-empty">
+                    <span className="material-symbols-outlined">bolt</span>
+                    <p>Accepted words will show up here as the round heats up.</p>
                   </div>
-                  <span className="arcade-activity-points">+{item.score}</span>
-                </div>
+                ) : latestActivity.map((item, index) => (
+                  <div className="arcade-activity-item" key={`${item.id ?? item.user}-${item.word}-${liveFeed.length - index}`}>
+                    <div className="arcade-activity-avatar">{initials(item.user)}</div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-headline-md text-sm">{item.user}</p>
+                      <p className="text-xs text-[#4d5498]">found <strong className="text-[#252b86]">{item.word.toUpperCase()}</strong></p>
+                    </div>
+                    <span className="arcade-activity-points">+{item.score}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="arcade-reaction-tray" aria-label="Quick reactions">
+              {["🔥", "👏", "😂", "❤️", "😮", "🎉"].map((reaction) => (
+                <button key={reaction} type="button" onClick={() => sendReaction(reaction)} aria-label={`Send ${reaction} reaction`}>{reaction}</button>
               ))}
             </div>
+            {reactions.length > 0 && (
+              <div className="arcade-reaction-bursts" aria-live="polite">
+                {reactions.slice(-4).map((reaction) => (
+                  <span key={reaction.eventId} title={`${reaction.name} reacted`}>{reaction.reaction}</span>
+                ))}
+              </div>
+            )}
             <div className="arcade-personal-card">
               <div className="flex items-center justify-between">
                 <span className="font-label-mono text-[10px] font-bold uppercase tracking-widest text-[#4c529a]">YOUR PERFORMANCE</span>
