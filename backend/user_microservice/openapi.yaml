@@ -108,7 +108,6 @@ paths:
   /api/v1/users/{id}/profile:
     get:
       description: Fetch a player's public competitive profile. Authentication is required.
-      security: [{ bearerAuth: [] }]
       parameters:
         - name: id
           in: path
@@ -116,7 +115,7 @@ paths:
           schema: { type: integer, minimum: 1 }
       responses:
         '200':
-          description: Competitive profile without private account fields
+          description: Public competitive profile without private account fields
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PlayerCompetitiveProfile' }
@@ -127,7 +126,6 @@ paths:
   /api/v1/users/{id}/matches:
     get:
       description: Fetch paginated completed-match results for a player.
-      security: [{ bearerAuth: [] }]
       parameters:
         - name: id
           in: path
