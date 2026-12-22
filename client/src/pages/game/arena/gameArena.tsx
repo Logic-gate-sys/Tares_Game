@@ -1,9 +1,9 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import type { RootState } from '#store/store';
 import { pushToGameRoom } from '#store/slices/arena';
-import { LiveFeed, GameplayArena } from '#components/game/arena'
+import { LiveFeed, GameplayArena, SuccessToast } from '#components/game/arena'
 import { PlayerStats } from '#components/player/stats';
 
 
@@ -19,6 +19,24 @@ export function Arena() {
   const playerWords = wordCounts?.[playerId] ?? 0;
   const totalWords = Object.values(wordCounts ?? {}).reduce((total, count) => total + count, 0);
   const activeStats = activeUserStats ?? {};
+  const [successToast, setSuccessToast] = useState<{ word: string; score: number } | null>(null);
+  const previousFeedLength = useRef(liveFeed.length);
+
+  // Show feedback only for a newly accepted submission from the current player.
+  useEffect(() => {
+    const previousLength = previousFeedLength.current;
+    previousFeedLength.current = liveFeed.length;
+    if (liveFeed.length <= previousLength || user?.id === undefined) return;
+
+    const ownSubmission = [...liveFeed.slice(previousLength)]
+      .reverse()
+      .find((item) => String(item.id) === String(user.id));
+    if (!ownSubmission) return;
+
+    setSuccessToast({ word: ownSubmission.word, score: ownSubmission.score });
+    const timeout = window.setTimeout(() => setSuccessToast(null), 1400);
+    return () => window.clearTimeout(timeout);
+  }, [liveFeed, user?.id]);
 
   // Apply body classes on mount if not handled globally in index.html
   useEffect(() => {
@@ -26,7 +44,7 @@ export function Arena() {
     document.body.className = "bg-surface text-deep-ink font-body-md overflow-x-hidden min-h-screen bg-grid";
   }, []);
 
-  const sortedPlayers = useMemo(() => [...playersStats].sort((a, b) => a.cumlativeScore - b.cumlativeScore),
+  const sortedPlayers = useMemo(() => [...playersStats].sort((a, b) => b.cumlativeScore - a.cumlativeScore),
     [playersStats]
   );
   return (
@@ -40,6 +58,7 @@ export function Arena() {
             timeLeft={timer}
             round={round?.roundNo}
             scramble={scramble}
+            players={sortedPlayers}
             onStart={() => {
               if (user) dispatch(pushToGameRoom({ type: 'in:game', payload: { action: 'START_GAME', value: { userId: user.id } } }));
             }}
@@ -71,6 +90,11 @@ export function Arena() {
           />
           <PlayerStats score={activeStats.score ?? 0} rank={Number(activeStats.rank) || 0} words={playerWords} totalWords={totalWords} />
         </div>
+        <SuccessToast
+          isVisible={successToast !== null}
+          word={successToast?.word ?? ""}
+          score={successToast?.score ?? 0}
+        />
       </main>
     </>
   );
