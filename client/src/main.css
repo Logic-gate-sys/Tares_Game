@@ -1080,3 +1080,20 @@ h1, h2, h3, h4, h5, h6 {
 }
 .tares-global-nav :where(a,div) { color: #f2f4ff; }
 .tares-global-nav a[aria-current="page"] { color: var(--tares-cyan) !important; }
+
+@keyframes tares-float {
+  0%, 100% { transform: translate3d(0,0,0) rotate(-3deg); }
+  50% { transform: translate3d(0,-9px,0) rotate(2deg); }
+}
+.animate-float, .animate-float-fast, .float-animation {
+  animation: tares-float 5s cubic-bezier(.2,.75,.25,1) infinite !important;
+}
+.arcade-letters [data-letter-tile] { will-change: transform, opacity; }
+.arcade-activity-item, .arcade-chat-message, .arcade-rank-row, .arcade-player-row {
+  transition: background-color var(--tares-motion-base) var(--tares-ease), border-color var(--tares-motion-base) var(--tares-ease), transform var(--tares-motion-base) var(--tares-ease);
+}
+.arcade-rank-row:hover, .arcade-player-row:hover { transform: translateX(2px); }
+@media (prefers-reduced-motion: reduce) {
+  .animate-float, .animate-float-fast, .float-animation { animation: none !important; }
+  .arcade-rank-row:hover, .arcade-player-row:hover { transform: none; }
+}
