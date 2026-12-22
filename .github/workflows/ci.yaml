@@ -61,6 +61,8 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tares_test
+      SERVER_PORT: "3001"
+      AUTH_SECRET: tares-integration-tests-only-secret
     defaults:
       run:
         working-directory: backend/user_microservice

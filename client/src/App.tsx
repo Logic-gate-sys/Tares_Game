@@ -15,9 +15,9 @@ function App() {
             <Route element={<HomeLayout />}>
               <Route path="/" element={<Home />} />
               <Route path="/global-stats" element={<GlobalStats/> } />
+              <Route path="/players/:id" element={<PlayerProfile />} />
             </Route>
             <Route element={<AuthGate />}>
-              <Route path="/players/:id" element={<PlayerProfile />} />
               <Route element={<GameLobbyGate />}>
                 <Route path="/game/lobby" element={<Lobby />} />
                 <Route element={<ArenaGate />} >

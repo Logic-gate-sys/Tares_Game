@@ -145,14 +145,11 @@ describe("Player competitive profile and match history", () => {
     expect(secondPage.body.pagination.hasNextPage).toBe(false);
   });
 
-  test("Requires authentication and rejects invalid player IDs", async () => {
-    await request(app).get('/api/v1/users/1/matches').expect(401);
+  test("Allows public read-only access and rejects invalid player IDs", async () => {
     const user = await createTestUser();
-    const token = createToken({ id: user.id, email: user.email, username: user.username });
 
-    await request(app)
-      .get('/api/v1/users/not-a-number/matches')
-      .set('authorization', `Bearer ${token}`)
-      .expect(400);
+    await request(app).get(`/api/v1/users/${user.id}/profile`).expect(200);
+    await request(app).get(`/api/v1/users/${user.id}/matches`).expect(200);
+    await request(app).get('/api/v1/users/not-a-number/matches').expect(400);
   });
 });

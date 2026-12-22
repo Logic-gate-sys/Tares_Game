@@ -29,7 +29,7 @@ export function createToken(payload: TokenClaims, expiresIn = 0): string {
     algorithm: "HS256",
   };
   return jwt.sign(
-    {  ...payload,purpose:"authentication"},
+    { ...payload, purpose: payload.purpose ?? "authentication" },
     env.AUTH_SECRET,
     options
   );
