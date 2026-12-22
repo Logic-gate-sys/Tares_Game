@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { gsap } from 'gsap';
+import { useAnimation, usePrefersReducedMotion } from '../../animation';
+import { MatchResults } from './matchResults';
 
 interface GameplayArenaProps {
   isOwner: boolean;
@@ -7,6 +10,7 @@ interface GameplayArenaProps {
   round?: number;
   message?: string;
   scramble?: string;
+  players?: { id: number; name: string; cumlativeScore: number }[];
   onStart: () => void;
   onPause: () => void;
   onRestart: () => void;
@@ -14,8 +18,41 @@ interface GameplayArenaProps {
   onSubmit: (word: string) => void;
 }
 
-export const GameplayArena = ({ isOwner, status, timeLeft = 0, round = 0, scramble, onStart, onPause, onRestart, onLeave, onSubmit }: GameplayArenaProps) => {
+export const GameplayArena = ({ isOwner, status, timeLeft = 0, round = 0, scramble, players = [], onStart, onPause, onRestart, onLeave, onSubmit }: GameplayArenaProps) => {
   const [inputValue, setInputValue] = useState('');
+  const clockRef = useRef<HTMLDivElement>(null);
+  const scrambleRef = useRef<HTMLDivElement>(null);
+  const previousPhase = useRef({ status, round });
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const { handleKeyDownAnimation } = useAnimation();
+
+  // Only animate phase/round transitions, never each server timer tick.
+  useEffect(() => {
+    const node = clockRef.current;
+    const changed = previousPhase.current.status !== status || previousPhase.current.round !== round;
+    previousPhase.current = { status, round };
+    if (!node || !changed || prefersReducedMotion) return;
+
+    const tween = gsap.fromTo(
+      node,
+      { y: -8, opacity: 0.82 },
+      { y: 0, opacity: 1, duration: 0.24, ease: 'power2.out', overwrite: 'auto' }
+    );
+    return () => tween.kill();
+  }, [status, round, prefersReducedMotion]);
+
+  // A new server-provided scramble is the only trigger for tile entrance motion.
+  useEffect(() => {
+    const tiles = scrambleRef.current?.querySelectorAll<HTMLElement>('.word-tile');
+    if (!tiles?.length || !scramble || prefersReducedMotion) return;
+
+    const tween = gsap.fromTo(
+      tiles,
+      { y: 12, rotate: -4, opacity: 0 },
+      { y: 0, rotate: 0, opacity: 1, duration: 0.3, stagger: 0.035, ease: 'back.out(1.5)', overwrite: 'auto' }
+    );
+    return () => tween.kill();
+  }, [scramble, prefersReducedMotion]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -34,7 +71,7 @@ export const GameplayArena = ({ isOwner, status, timeLeft = 0, round = 0, scramb
     <section className="md:col-span-7 h-fit rounded-2xl border-4 border-deep-ink bg-paper-white/70 p-2 shadow-[8px_8px_0px_0px_rgba(18,23,33,1)] backdrop-blur-sm sm:p-4 lg:p-4 space-y-md flex flex-col items-center">
       {/* Game Clock */}
       <div className="w-full grid grid-cols-1 gap-md md:grid-cols-[1fr_auto]">
-        <div className={`text-paper-white px-lg py-md border-4 border-deep-ink neubrutal-shadow ${isLowTime ? 'bg-action-red' : 'bg-deep-ink'}`}>
+        <div ref={clockRef} className={`text-paper-white px-lg py-md border-4 border-deep-ink neubrutal-shadow ${isLowTime ? 'bg-action-red' : 'bg-deep-ink'}`}>
           <span className="font-label-mono text-label-mono uppercase tracking-[0.2em]">{`Round ${round}/${3} • ${status}`}</span>
           <div className="text-display-lg font-display-lg-mobile md:text-display-lg leading-none">
             {formatTime(timeLeft)}
@@ -82,8 +119,10 @@ export const GameplayArena = ({ isOwner, status, timeLeft = 0, round = 0, scramb
         </div>
       </div>
 
+      {status === 'FINISHED' && <MatchResults players={players} />}
+
       {/* The Scrambled Word */}
-      <div className="w-full rounded-xl border-2 border-deep-ink/20 bg-sky-blue/60 flex flex-wrap justify-center gap-sm md:gap-sm py-xl min-h-40 items-center">
+      <div ref={scrambleRef} className="w-full rounded-xl border-2 border-deep-ink/20 bg-sky-blue/60 flex flex-wrap justify-center gap-sm md:gap-sm py-xl min-h-40 items-center">
         {(scramble || '------').split('').map((letter, index) => (
           <LetterTile key={`${letter}-${index}`} letter={letter} delay={`${index / 10}s`} />
         ))}
@@ -99,6 +138,7 @@ export const GameplayArena = ({ isOwner, status, timeLeft = 0, round = 0, scramb
           disabled={status !== 'PLAYING'}
           onChange={handleInputChange}
           onKeyDown={(event) => {
+            handleKeyDownAnimation(event);
             if (event.key === 'Enter' && status === 'PLAYING') {
               onSubmit(inputValue);
               setInputValue('');
@@ -121,10 +161,9 @@ export const GameplayArena = ({ isOwner, status, timeLeft = 0, round = 0, scramb
   );
 }
 
-const LetterTile = ({ letter, delay }: { letter: string; delay: string }) => (
+const LetterTile = ({ letter }: { letter: string; delay: string }) => (
   <div
-    className="word-tile w-16 h-16 md:w-20 md:h-20 bg-paper-white border-[3px] border-deep-ink rounded-lg neubrutal-shadow flex items-center justify-center float-animation"
-    style={{ animationDelay: delay }}
+    className="word-tile w-16 h-16 md:w-20 md:h-20 bg-paper-white border-[3px] border-deep-ink rounded-lg neubrutal-shadow flex items-center justify-center transition-transform duration-200 hover:-translate-y-1 motion-reduce:transition-none"
   >
     <span className="font-headline-md text-headline-md md:text-headline-lg">{letter}</span>
   </div>
