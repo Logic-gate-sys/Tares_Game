@@ -34,12 +34,19 @@ export const gameSlice = createSlice({
   name: 'arena',
   initialState: initGameState,
   reducers: {
-    // set available players 
+    // Membership is keyed by authenticated user ID, never display name.
     addPlayer: (state, action: PayloadAction<{ id:number, name: string, cumlativeScore: number }>) => {
-        if (!state.playersStats.some((player) => player.name === action.payload.name)) {
-          state.playersStats.push({ ...action.payload, scramble:''})
-        }
+      const existing = state.playersStats.findIndex((player) => player.id === action.payload.id);
+      if (existing === -1) {
+        state.playersStats.push({ ...action.payload, scramble: '' });
+      } else {
+        state.playersStats[existing] = { ...state.playersStats[existing], ...action.payload };
+      }
     },
+    removePlayer: (state, action: PayloadAction<number>) => {
+      state.playersStats = state.playersStats.filter((player) => player.id !== action.payload);
+    },
+    resetArena: () => initGameState,
     // all set changes are carried by this
     applyGameState: (state, action: PayloadAction<Partial<GameState>>) => {
       // Object.assign apply changes by comparing state versus action.payload 
@@ -53,5 +60,5 @@ export const gameSlice = createSlice({
   }
 })
 
-export const {addPlayer, applyGameState, pushToGameRoom, addLiveFeed} = gameSlice.actions;
+export const { addPlayer, removePlayer, resetArena, applyGameState, pushToGameRoom, addLiveFeed } = gameSlice.actions;
 export default gameSlice.reducer;

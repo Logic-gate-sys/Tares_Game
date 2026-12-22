@@ -128,7 +128,7 @@ func (gr *GameRoom) Run() {
 				if client.UserId != c.UserId {
 					gr.broadCastGameStateToClientNB(client, events.GameStateBroadcast{
 						Which:   events.NewClientJoined,
-						Data:    map[string]string{"name": c.name},
+						Data:    map[string]any{"id": int(c.UserId), "name": c.name, "cumlativeScore": 0},
 						Message: "New client joined room",
 					})
 				}
@@ -140,7 +140,7 @@ func (gr *GameRoom) Run() {
 				if client.UserId != c.UserId {
 					event := events.GameStateBroadcast{
 						Which:   events.ClientLeft,
-						Data:    map[string]string{"name": c.name},
+						Data:    map[string]any{"id": int(c.UserId), "name": c.name},
 						Message: "Client left room",
 					}
 					gr.broadCastGameStateToClientNB(client, event)
@@ -256,7 +256,7 @@ func (gr *GameRoom) Run() {
 							if otherClient.UserId != client.UserId {
 								event := events.GameStateBroadcast{
 									Which:   events.ClientLeft,
-									Data:    map[string]string{"name": client.name},
+									Data:    map[string]any{"id": int(client.UserId), "name": client.name},
 									Message: "Client left room",
 								}
 								gr.broadCastGameStateToClientNB(otherClient, event)

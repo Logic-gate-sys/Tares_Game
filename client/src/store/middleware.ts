@@ -1,6 +1,6 @@
 import { type Middleware } from "@reduxjs/toolkit";
 import { addMessage, addRequest, addRoom, updateRoom, changeSocketStatus, lobbySlice, removeRoom, setAvailableRooms } from "./slices/lobby"
-import { applyGameState, gameSlice, addPlayer, addLiveFeed } from "./slices/arena";
+import { applyGameState, gameSlice, addPlayer, removePlayer, resetArena, addLiveFeed } from "./slices/arena";
 import type { ServerMessage } from "#types/messages";
 import type { Room, Request } from "#types/entities";
 
@@ -47,11 +47,12 @@ export const socketMiddleware = (): Middleware => {
             if (res.payload.which === "rooms:join:response") {
               const { accepted, message, room } = res.payload.data;
               if (accepted && room) {
-                store.dispatch(applyGameState({ room: room }));
-                store.dispatch(applyGameState({ status: "room:in" }));
+                store.dispatch(resetArena());
+                store.dispatch(applyGameState({ room, status: "room:in" }));
                 store.dispatch(applyGameState({ gameState: "WAITING", message: "Waiting for the room owner to start the game" }));
               } else {
-                store.dispatch(applyGameState({ status: "room:out" }))
+                store.dispatch(resetArena());
+                store.dispatch(applyGameState({ status: "room:out" }));
                 store.dispatch(addMessage(message ?? "Room join request rejected"));
               }
               break;
@@ -97,6 +98,7 @@ export const socketMiddleware = (): Middleware => {
 
               // when client left room notify players and update player records in real-time
               case "room:client:left":
+                store.dispatch(removePlayer(res.payload.data.id));
                 break;
 
               case "room:word-submitted": {
@@ -131,9 +133,11 @@ export const socketMiddleware = (): Middleware => {
       };
       //  in-game client messages
     } else if (gameSlice.actions.pushToGameRoom.match(action)) {
-      console.log("OUTBOUND in:game", action.payload, "readyState:", socket?.readyState);
       if (socket && socket.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify(action.payload))
+        socket.send(JSON.stringify(action.payload));
+      }
+      if (action.payload.payload.action === "LEAVE_GAME") {
+        store.dispatch(resetArena());
       }
     };
     
