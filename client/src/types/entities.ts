@@ -97,3 +97,41 @@ export type GlobalStatsResponse = {
   message?: string;
   globalRanks: GlobalRankingEntry[];
 }
+
+export interface PlayerCompetitiveProfile {
+  id: number;
+  username: string;
+  bio: string;
+  avatarUrl: string;
+  playerLevel: string;
+  rank: string;
+  totalScore: number;
+  wins: number;
+  accuracy: number;
+  wordsUnscrambled: number;
+  gamesPlayed: number;
+  gamesWon: number;
+  winRate: number;
+  createdAt: string;
+}
+
+export interface PlayerMatchHistoryEntry {
+  id: number;
+  matchId: string;
+  score: number;
+  wordsUnscrambled: number;
+  won: boolean;
+  recordedAt: string;
+}
+
+export interface PlayerMatchHistoryResponse {
+  matches: PlayerMatchHistoryEntry[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
+}

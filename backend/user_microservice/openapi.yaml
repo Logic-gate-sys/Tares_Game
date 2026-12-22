@@ -105,17 +105,49 @@ paths:
         '200': { description: Password updated }
         '400': { $ref: '#/components/responses/BadRequest' }
         
-  /userapi/v1/users/:id/profile:
+  /api/v1/users/{id}/profile:
     get:
-      description: Fetch the authenticated user's profile.
+      description: Fetch a player's public competitive profile. Authentication is required.
       security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
       responses:
         '200':
-          description: Current user
+          description: Competitive profile without private account fields
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/User' }
+              schema: { $ref: '#/components/schemas/PlayerCompetitiveProfile' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/users/{id}/matches:
+    get:
+      description: Fetch paginated completed-match results for a player.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+      responses:
+        '200':
+          description: Paginated completed-match history
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MatchHistoryResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         
   /userapi/v1/users/leaderboard:
     get:
@@ -231,6 +263,50 @@ components:
         createdAt: { type: string, format: date-time }
         lastLogin: { type: string, format: date-time }
       required: [id, email, username, playerLevel, rank, bio, totalScore, avatarUrl, bgClass, createdAt, lastLogin]
+    PlayerCompetitiveProfile:
+      type: object
+      required: [id, username, playerLevel, rank, totalScore, wins, accuracy, wordsUnscrambled, gamesPlayed, gamesWon, winRate, createdAt]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        bio: { type: string }
+        avatarUrl: { type: string }
+        playerLevel: { type: string }
+        rank: { type: string }
+        totalScore: { type: integer }
+        wins: { type: number }
+        accuracy: { type: integer }
+        wordsUnscrambled: { type: integer }
+        gamesPlayed: { type: integer }
+        gamesWon: { type: integer }
+        winRate: { type: number, minimum: 0, maximum: 100 }
+        createdAt: { type: string, format: date-time }
+    MatchHistoryResponse:
+      type: object
+      required: [matches, pagination]
+      properties:
+        matches:
+          type: array
+          items:
+            type: object
+            required: [id, matchId, score, wordsUnscrambled, won, recordedAt]
+            properties:
+              id: { type: integer }
+              matchId: { type: string }
+              score: { type: integer }
+              wordsUnscrambled: { type: integer }
+              won: { type: boolean }
+              recordedAt: { type: string, format: date-time }
+        pagination:
+          type: object
+          required: [page, limit, total, totalPages, hasNextPage, hasPreviousPage]
+          properties:
+            page: { type: integer }
+            limit: { type: integer }
+            total: { type: integer }
+            totalPages: { type: integer }
+            hasNextPage: { type: boolean }
+            hasPreviousPage: { type: boolean }
     Error:
       type: object
       properties:

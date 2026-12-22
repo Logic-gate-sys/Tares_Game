@@ -1,7 +1,7 @@
 // src/repositories/stats.repository.ts
 import { and, asc, desc, eq, isNotNull, sql } from 'drizzle-orm';
 import { db } from '#config/database';
-import { CompletedMatchResults, PlayerStats, Seasons, Users  } from '#db/schema';
+import { CompletedMatchResults, PlayerStats, Seasons, Users } from '#db/schema';
 import { ALL_TIME_START, currentWeekStart } from '#utils/period';
 
 export type StatPeriod = 'weekly' | 'all_time';
@@ -46,11 +46,85 @@ export function findLeaderboard(params: {
     ))
     .orderBy(
       desc(PlayerStats.wordsUnscrambled),
-      desc(PlayerStats.gamesWon),   // tiebreaker
-      asc(PlayerStats.userId),      // stable final tiebreaker
+      desc(PlayerStats.gamesWon),
+      asc(PlayerStats.userId),
     )
     .limit(params.limit)
     .offset((params.page - 1) * params.limit);
+}
+
+export async function findPlayerCompetitiveProfile(userId: number) {
+  const [user] = await db
+    .select({
+      id: Users.id,
+      username: Users.username,
+      bio: Users.bio,
+      avatarUrl: Users.avatarUrl,
+      playerLevel: Users.playerLevel,
+      rank: Users.rank,
+      totalScore: Users.totalScore,
+      wins: Users.wins,
+      accuracy: Users.accuracy,
+      createdAt: Users.createdAt,
+    })
+    .from(Users)
+    .where(eq(Users.id, userId))
+    .limit(1);
+
+  if (!user) return undefined;
+
+  const [stats] = await db
+    .select({
+      wordsUnscrambled: PlayerStats.wordsUnscrambled,
+      gamesPlayed: PlayerStats.gamesPlayed,
+      gamesWon: PlayerStats.gamesWon,
+    })
+    .from(PlayerStats)
+    .where(and(
+      eq(PlayerStats.userId, userId),
+      eq(PlayerStats.period, 'all_time'),
+      eq(PlayerStats.periodStart, ALL_TIME_START),
+    ))
+    .limit(1);
+
+  const gamesPlayed = stats?.gamesPlayed ?? 0;
+  const gamesWon = stats?.gamesWon ?? 0;
+
+  return {
+    ...user,
+    wordsUnscrambled: stats?.wordsUnscrambled ?? 0,
+    gamesPlayed,
+    gamesWon,
+    winRate: gamesPlayed > 0 ? (gamesWon / gamesPlayed) * 100 : 0,
+  };
+}
+
+export async function findPlayerMatchHistory(userId: number, page: number, limit: number) {
+  const where = eq(CompletedMatchResults.userId, userId);
+  const [countRow] = await db
+    .select({ total: sql<number>`count(*)::int` })
+    .from(CompletedMatchResults)
+    .where(where);
+
+  const rows = await db
+    .select({
+      id: CompletedMatchResults.id,
+      matchId: CompletedMatchResults.matchId,
+      score: CompletedMatchResults.score,
+      wordsUnscrambled: CompletedMatchResults.wordsUnscrambled,
+      won: CompletedMatchResults.won,
+      recordedAt: CompletedMatchResults.recordedAt,
+    })
+    .from(CompletedMatchResults)
+    .where(where)
+    .orderBy(desc(CompletedMatchResults.recordedAt), desc(CompletedMatchResults.id))
+    .limit(limit)
+    .offset((page - 1) * limit);
+
+  return {
+    matches: rows.map((row) => ({ ...row, won: row.won === 1 })),
+    total: Number(countRow?.total ?? 0),
+  };
 }
 
 // Called when a game finishes. Updates the weekly and all-time rows in one transaction.
@@ -87,7 +161,6 @@ export async function recordGameResult(input: {
           },
         });
     }
-
   });
 }
 

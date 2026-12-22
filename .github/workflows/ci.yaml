@@ -45,6 +45,22 @@ jobs:
   user-service:
     name: User service checks
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: tares_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d tares_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/tares_test
     defaults:
       run:
         working-directory: backend/user_microservice
@@ -57,7 +73,7 @@ jobs:
           cache-dependency-path: backend/user_microservice/package-lock.json
       - run: npm ci --legacy-peer-deps
       - run: npm run typecheck
-      # - run: npm test -- --run
+      - run: npm run test:integration
 
   wss-service:
     name: WSS service checks

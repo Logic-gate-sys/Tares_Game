@@ -7,3 +7,4 @@ export { Arena } from './game/arena/gameArena'
 export { GameLobbyGate } from "./game/layout";
 export { ArenaGate } from "./game/arena/layout"
 export {  default as  HomeLayout }  from "#pages/home/layout";
+export { PlayerProfile } from './playerProfile';
