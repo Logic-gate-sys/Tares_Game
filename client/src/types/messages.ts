@@ -46,13 +46,13 @@ export type ServerMessage =
   }
   | {
     type: 'in:game', payload:
-    | { which: 'room:new:client-joined', data: { id: number, name: string, cumlativeScore: 0 } }
+    | { which: 'room:new:client-joined', data: { id: number, name: string, cumlativeScore: number } }
     | { which: 'room:to:joined-client', data: GameStatePayload, message?: string }
     | {
       which: 'room:word-submitted',
       data: { id:number, name: string, word: string, score: number, state: GameStatePayload }, message?: string
     }
-    | { which: 'room:client:left', data: { name: string, message: string } }
+    | { which: 'room:client:left', data: { id: number, name: string }, message?: string }
     | { which: 'owner:starts:game', data: GameStatePayload, message?: string }
   }
   | {type:'error', payload:{error: unknown, message:string}}
