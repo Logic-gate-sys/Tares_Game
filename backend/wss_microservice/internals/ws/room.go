@@ -363,13 +363,13 @@ func (gr *GameRoom) Run() {
 						event := events.GameStateBroadcast{
 							Which: events.WordSubmitted,
 							Data: struct {
-								Id    string `json:"id"`
+								Id    int    `json:"id"`
 								Name  string `json:"name"`
 								Word  string `json:"word"`
 								Score int    `json:"score"`
 								State any    `json:"state"`
 							}{
-								Id:    action.User.Id,
+								Id:    id,
 								Name:  action.User.Username,
 								Word:  word,
 								Score: int(score),
