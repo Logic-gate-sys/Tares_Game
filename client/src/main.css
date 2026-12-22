@@ -1067,3 +1067,16 @@ h1, h2, h3, h4, h5, h6 {
   :root { --tares-motion-fast: 0ms; --tares-motion-base: 0ms; --tares-motion-slow: 0ms; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+.tares-global-nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid rgba(154, 178, 255, .3) !important;
+  background: rgba(19, 31, 93, .82) !important;
+  color: #f3f4ff !important;
+  box-shadow: 0 12px 32px rgba(3, 7, 35, .22) !important;
+  backdrop-filter: blur(18px);
+}
+.tares-global-nav :where(a,div) { color: #f2f4ff; }
+.tares-global-nav a[aria-current="page"] { color: var(--tares-cyan) !important; }
