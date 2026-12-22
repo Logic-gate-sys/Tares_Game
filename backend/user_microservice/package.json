@@ -2,8 +2,16 @@
   "name": "user_microservice",
   "version": "1.0.0",
   "description": "A microservice for user related operations in the tares game platform ",
-  "keywords": [ "User","Auth", "Sercurity","Isolation"],
-  "repository": { "type": "git", "url": "github.com/logic-gate-sys/tares_cli"},
+  "keywords": [
+    "User",
+    "Auth",
+    "Sercurity",
+    "Isolation"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "github.com/logic-gate-sys/tares_cli"
+  },
   "license": "ISC",
   "author": "Logic Gate",
   "type": "module",
@@ -72,6 +80,7 @@
     "supertest": "^7.2.2",
     "typescript-eslint": "^7.3.1",
     "vite": "^8.3.0",
-    "vitest": "^5.0.1"
+    "vitest": "^5.0.1",
+    "typescript": "^5.9.3"
   }
 }
