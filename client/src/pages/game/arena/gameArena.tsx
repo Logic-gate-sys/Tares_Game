@@ -1,109 +1,390 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
-import type { RootState } from '#store/store';
-import { pushToGameRoom } from '#store/slices/arena';
-import { LiveFeed, GameplayArena, SuccessToast } from '#components/game/arena'
-import { PlayerStats } from '#components/player/stats';
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import { gsap } from "gsap";
+import type { RootState } from "#store/store";
+import { pushToGameRoom } from "#store/slices/arena";
+import { MatchResults } from "#components/game/arena/matchResults";
+import { usePrefersReducedMotion } from "#components/animation";
 
+const TOTAL_ROUNDS = 3;
+const ROUND_LENGTH_SECONDS = 60;
 
+type Player = { id: number; name: string; cumlativeScore: number };
 
+const avatarPalettes = [
+  "from-pink-300 to-rose-500",
+  "from-cyan-300 to-blue-500",
+  "from-amber-200 to-orange-400",
+  "from-violet-300 to-fuchsia-500",
+  "from-emerald-200 to-teal-500",
+  "from-orange-200 to-red-400",
+];
+
+function initials(name: string) {
+  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "?";
+}
+
+function formatTime(value: number) {
+  const safe = Math.max(0, value);
+  return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
+}
+
+function statusLabel(status: string) {
+  const labels: Record<string, string> = {
+    WAITING: "Waiting for players",
+    COUNTDOWN: "Get ready!",
+    PLAYING: "Round in progress",
+    ROUND_OVER: "Round complete",
+    PAUSED: "Game paused",
+    FINISHED: "Match complete",
+  };
+  return labels[status] ?? "Connecting to arena";
+}
 
 export function Arena() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { room, gameState, timer, round, scramble, wordCounts,
-    liveFeed, playersStats,activeUserStats } = useSelector((state: RootState) => state.arena);
+  const { room, gameState, timer = 0, round, scramble, wordCounts = {}, liveFeed, playersStats, activeUserStats } =
+    useSelector((state: RootState) => state.arena);
   const { user } = useSelector((state: RootState) => state.auth);
-  const playerId = user?.id !== undefined ? String(user.id) : '';
-  const playerWords = wordCounts?.[playerId] ?? 0;
-  const totalWords = Object.values(wordCounts ?? {}).reduce((total, count) => total + count, 0);
-  const activeStats = activeUserStats ?? {};
-  const [successToast, setSuccessToast] = useState<{ word: string; score: number } | null>(null);
-  const previousFeedLength = useRef(liveFeed.length);
-  const toastTimer = useRef<number | null>(null);
+  const playerId = user?.id;
+  const isOwner = room?.ownerId !== undefined && playerId !== undefined && String(room.ownerId) === String(playerId);
+  const status = gameState ?? "WAITING";
+  const currentRound = Math.min(TOTAL_ROUNDS, Math.max(1, round?.roundNo ?? 1));
+  const reducedMotion = usePrefersReducedMotion();
+  const [word, setWord] = useState("");
+  const [showRules, setShowRules] = useState(false);
+  const [shareMessage, setShareMessage] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const scrambleRef = useRef<HTMLDivElement>(null);
+  const previousScramble = useRef(scramble);
+  const previousPhase = useRef({ status, round: currentRound });
+  const shareTimer = useRef<number | null>(null);
 
-  useEffect(() => () => {
-    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
-  }, []);
-
-  // Show feedback only for a newly accepted submission from the current player.
-  useEffect(() => {
-    const previousLength = previousFeedLength.current;
-    previousFeedLength.current = liveFeed.length;
-    if (liveFeed.length <= previousLength || user?.id === undefined) return;
-
-    const ownSubmission = [...liveFeed.slice(previousLength)]
-      .reverse()
-      .find((item) => String(item.id) === String(user.id));
-    if (!ownSubmission) return;
-
-    setSuccessToast({ word: ownSubmission.word, score: ownSubmission.score });
-    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => {
-      setSuccessToast(null);
-      toastTimer.current = null;
-    }, 1400);
-  }, [liveFeed, user?.id]);
-
-  // Apply body classes on mount if not handled globally in index.html
-  useEffect(() => {
-    document.documentElement.classList.add('light');
-    document.body.className = "bg-surface text-deep-ink font-body-md overflow-x-hidden min-h-screen bg-grid";
-  }, []);
-
-  const sortedPlayers = useMemo(() => [...playersStats].sort((a, b) => b.cumlativeScore - a.cumlativeScore),
+  const rankedPlayers = useMemo(
+    () => [...playersStats].sort((a, b) => b.cumlativeScore - a.cumlativeScore || a.name.localeCompare(b.name)),
     [playersStats]
   );
+  const ownRank = playerId === undefined ? 0 : rankedPlayers.findIndex((player) => player.id === playerId) + 1;
+  const ownPlayer = rankedPlayers.find((player) => player.id === playerId);
+  const ownScore = ownPlayer?.cumlativeScore ?? activeUserStats?.score ?? 0;
+  const ownWords = wordCounts[String(playerId ?? "")] ?? 0;
+  const totalWords = Object.values(wordCounts).reduce((sum, count) => sum + count, 0);
+  const timerProgress = Math.max(0, Math.min(100, (timer / ROUND_LENGTH_SECONDS) * 100));
+  const latestActivity = liveFeed.slice(-8).reverse();
+
+  useEffect(() => {
+    if (reducedMotion || !scramble || scramble === previousScramble.current) {
+      previousScramble.current = scramble;
+      return;
+    }
+    previousScramble.current = scramble;
+    const tiles = scrambleRef.current?.querySelectorAll<HTMLElement>("[data-letter-tile]");
+    if (!tiles?.length) return;
+    const tween = gsap.fromTo(
+      tiles,
+      { y: 18, scale: 0.82, rotate: -7, opacity: 0 },
+      { y: 0, scale: 1, rotate: 0, opacity: 1, duration: 0.36, stagger: 0.045, ease: "back.out(1.7)", overwrite: "auto" }
+    );
+    return () => tween.kill();
+  }, [scramble, reducedMotion]);
+
+  useEffect(() => {
+    const changed = previousPhase.current.status !== status || previousPhase.current.round !== currentRound;
+    previousPhase.current = { status, round: currentRound };
+    if (!changed || reducedMotion || !scrambleRef.current) return;
+    const tween = gsap.fromTo(
+      scrambleRef.current,
+      { y: 8, opacity: 0.72 },
+      { y: 0, opacity: 1, duration: 0.28, ease: "power2.out", overwrite: "auto" }
+    );
+    return () => tween.kill();
+  }, [status, currentRound, reducedMotion]);
+
+  useEffect(() => {
+    if (status === "PLAYING") inputRef.current?.focus();
+  }, [status, scramble]);
+
+  useEffect(() => () => {
+    if (shareTimer.current !== null) window.clearTimeout(shareTimer.current);
+  }, []);
+
+  const send = () => {
+    const answer = word.trim();
+    if (!answer || status !== "PLAYING") return;
+    dispatch(pushToGameRoom({
+      type: "in:game",
+      payload: { action: "SEND_WORD", value: { word: answer } },
+    }));
+    setWord("");
+    inputRef.current?.focus();
+  };
+
+  const leave = () => {
+    dispatch(pushToGameRoom({
+      type: "in:game",
+      payload: { action: "LEAVE_GAME", value: { userId: playerId ?? 0 } },
+    }));
+    navigate("/game/lobby");
+  };
+
+  const togglePause = () => {
+    dispatch(pushToGameRoom({
+      type: "in:game",
+      payload: {
+        action: status === "PAUSED" ? "RESUME_GAME" : "PAUSE_GAME",
+        value: { userId: playerId ?? 0 },
+      },
+    }));
+  };
+
+  const start = () => {
+    if (!user) return;
+    dispatch(pushToGameRoom({
+      type: "in:game",
+      payload: { action: "START_GAME", value: { userId: user.id } },
+    }));
+  };
+
+  const restart = () => dispatch(pushToGameRoom({
+    type: "in:game",
+    payload: { action: "RESTART_GAME", value: { userId: playerId ?? 0 } },
+  }));
+
+  const shareRoom = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setShareMessage("ROOM LINK COPIED");
+    } catch {
+      setShareMessage("COPY NOT AVAILABLE IN THIS BROWSER");
+    }
+    if (shareTimer.current !== null) window.clearTimeout(shareTimer.current);
+    shareTimer.current = window.setTimeout(() => {
+      setShareMessage("");
+      shareTimer.current = null;
+    }, 2200);
+  };
+
   return (
-    <>
-      <main className="max-h-screen max-w-screen mx-fit px-margin-mobile md:px-margin-desktop py-4 md:py-4 relative">
-        <div className="relative grid grid-cols-1 md:grid-cols-13 gap-6 items-start">
-          <LiveFeed feed={liveFeed} players={sortedPlayers} />
-          <GameplayArena
-            isOwner={room?.ownerId !== undefined && user?.id !== undefined && String(room.ownerId) === String(user.id)}
-            status={gameState ?? 'WAITING'}
-            timeLeft={timer}
-            round={round?.roundNo}
-            scramble={scramble}
-            players={sortedPlayers}
-            onStart={() => {
-              if (user) dispatch(pushToGameRoom({ type: 'in:game', payload: { action: 'START_GAME', value: { userId: user.id } } }));
-            }}
-            onPause={() => {
-              dispatch(pushToGameRoom({
-                type: 'in:game',
-                payload: {
-                  action: gameState === 'PAUSED' ? 'RESUME_GAME' : 'PAUSE_GAME',
-                  value: { userId: user?.id ?? 0 },
-                },
-              }));
-            }}
-            onRestart={() => {
-              dispatch(pushToGameRoom({
-                type: 'in:game',
-                payload: { action: 'RESTART_GAME', value: { userId: user?.id ?? 0 } },
-              }));
-            }}
-            onLeave={() => {
-              dispatch(pushToGameRoom({
-                type: 'in:game',
-                payload: { action: 'LEAVE_GAME', value: { userId: user?.id ?? 0 } },
-              }));
-              navigate('/game/lobby');
-            }}
-            onSubmit={(word) => dispatch(pushToGameRoom({
-              type: 'in:game', payload: { action: 'SEND_WORD', value: { word } }
-            }))}
-          />
-          <PlayerStats score={activeStats.score ?? 0} rank={Number(activeStats.rank) || 0} words={playerWords} totalWords={totalWords} />
+    <main className="arcade-backdrop min-h-screen overflow-x-hidden px-3 py-4 text-[#171b57] sm:px-5 sm:py-6">
+      <div className="arcade-shell mx-auto max-w-[1600px]">
+        <header className="arcade-header flex flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-7">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="arcade-wordmark">Tares<span>!</span></div>
+            <div className="hidden h-10 w-px bg-[#343c9b]/30 sm:block" />
+            <div className="hidden sm:block">
+              <p className="font-label-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#313b9a]/70">Multiplayer arena</p>
+              <p className="max-w-48 truncate font-headline-md text-lg">{room?.name ?? "Game room"}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="arcade-round-pill">
+              <span>ROUND</span>
+              <strong>{currentRound}<i>/{TOTAL_ROUNDS}</i></strong>
+            </div>
+            <div className="arcade-trophy hidden sm:flex" aria-hidden="true">
+              <span className="material-symbols-outlined">emoji_events</span>
+            </div>
+            <button type="button" onClick={() => setShowRules((open) => !open)} aria-expanded={showRules} aria-label="Game rules" className="arcade-icon-button">
+              <span className="material-symbols-outlined">info</span>
+            </button>
+            <button type="button" onClick={shareRoom} aria-label="Copy room link" className="arcade-icon-button">
+              <span className="material-symbols-outlined">share</span>
+            </button>
+            <button type="button" onClick={leave} className="arcade-exit-button">
+              <span className="hidden sm:inline">EXIT</span>
+              <span className="material-symbols-outlined">close</span>
+            </button>
+          </div>
+        </header>
+
+        {showRules && (
+          <section className="mx-4 mt-3 rounded-2xl border-2 border-[#24296f] bg-[#fff2a9] p-4 shadow-[0_5px_0_#24296f] sm:mx-7" aria-label="Game rules">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="font-headline-md text-lg">HOW TO PLAY</h2>
+                <p className="mt-1 text-sm">Unscramble the letters and submit a valid word before the round timer ends. Accepted words add points to your score and update the live rankings.</p>
+              </div>
+              <button type="button" onClick={() => setShowRules(false)} aria-label="Close rules" className="rounded-lg p-1 hover:bg-black/10"><span className="material-symbols-outlined">close</span></button>
+            </div>
+          </section>
+        )}
+
+        {shareMessage && <p role="status" className="mx-4 mt-3 text-right font-label-mono text-xs font-bold sm:mx-7">{shareMessage}</p>}
+
+        <div className="arcade-layout grid grid-cols-1 gap-4 p-3 sm:gap-5 sm:p-5 lg:grid-cols-[minmax(220px,0.82fr)_minmax(420px,1.8fr)_minmax(230px,0.86fr)] lg:p-7">
+          <aside className="arcade-panel arcade-roster order-2 min-w-0 lg:order-1">
+            <div className="arcade-panel-heading">
+              <div>
+                <p>THE ROOM</p>
+                <h2>PLAYERS <span>{rankedPlayers.length}</span></h2>
+              </div>
+              <span className="material-symbols-outlined">groups</span>
+            </div>
+            <div className="space-y-2 p-3">
+              {rankedPlayers.length === 0 ? (
+                <p className="rounded-xl bg-white/70 p-4 text-sm font-semibold">Waiting for players to join…</p>
+              ) : rankedPlayers.map((player, index) => (
+                <div key={player.id} className={`arcade-player-row ${player.id === playerId ? "arcade-player-self" : ""}`}>
+                  <div className={`arcade-avatar bg-gradient-to-br ${avatarPalettes[index % avatarPalettes.length]}`}>{initials(player.name)}</div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-headline-md text-sm">{player.name}{player.id === playerId ? <span className="ml-1 text-[10px] text-[#5962d8]">YOU</span> : null}</p>
+                    <p className="font-label-mono text-[10px] font-bold uppercase text-[#424a9c]/70">{index === 0 ? "TOP PLAYER" : `PLAYER #${index + 1}`}</p>
+                  </div>
+                  <strong className="arcade-score">{player.cumlativeScore}</strong>
+                </div>
+              ))}
+            </div>
+            <div className="arcade-roster-footer">
+              <span className="material-symbols-outlined">military_tech</span>
+              <span>{room?.capacity ? `${rankedPlayers.length} / ${room.capacity} SLOTS` : `${rankedPlayers.length} IN ROOM`}</span>
+            </div>
+          </aside>
+
+          <section className="arcade-center order-1 min-w-0 lg:order-2">
+            <div className="arcade-ranking-panel">
+              <div className="arcade-ranking-heading">
+                <div>
+                  <p>LIVE LEADERBOARD</p>
+                  <h1>{status === "FINISHED" ? "FINAL RANKING" : `ROUND RANKING ${currentRound}/${TOTAL_ROUNDS}`}</h1>
+                </div>
+                <span className="material-symbols-outlined">leaderboard</span>
+              </div>
+
+              {rankedPlayers.length === 0 ? (
+                <div className="arcade-empty-ranking">The leaderboard will appear when players join.</div>
+              ) : (
+                <ol className="space-y-1.5">
+                  {rankedPlayers.map((player, index) => (
+                    <li key={player.id} className={`arcade-rank-row ${player.id === playerId ? "arcade-rank-self" : ""}`}>
+                      <span className={`arcade-rank-number rank-${index + 1}`}>{index < 3 ? ["🥇", "🥈", "🥉"][index] : index + 1}</span>
+                      <span className="min-w-0 flex-1 truncate font-headline-md">{player.name}</span>
+                      {player.id === playerId && <span className="hidden rounded-full bg-[#d8fff5] px-2 py-1 text-[9px] font-black text-[#166d66] sm:inline">YOU</span>}
+                      <span className="arcade-rank-score"><span className="material-symbols-outlined">stars</span>{player.cumlativeScore}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+
+            {status === "FINISHED" ? (
+              <div className="mt-4"><MatchResults players={rankedPlayers} /></div>
+            ) : (
+              <div className="arcade-play-panel mt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-label-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#c9d0ff]/70">Word scramble</p>
+                    <h2 className="font-headline-md text-xl text-white sm:text-2xl">{status === "PLAYING" ? "Find the hidden word!" : statusLabel(status)}</h2>
+                  </div>
+                  <div className={`arcade-timer ${timer <= 10 && status === "PLAYING" ? "arcade-timer-danger" : ""}`}>
+                    <span className="material-symbols-outlined">schedule</span>
+                    {formatTime(timer)}
+                  </div>
+                </div>
+
+                <div ref={scrambleRef} className="arcade-letters" aria-label={`Scrambled letters: ${scramble || "not available"}`}>
+                  {(scramble || "••••••").split("").map((letter, index) => (
+                    <span data-letter-tile key={`${letter}-${index}`} className="arcade-letter">{letter}</span>
+                  ))}
+                </div>
+
+                <form className="arcade-answer-form" onSubmit={(event) => { event.preventDefault(); send(); }}>
+                  <label htmlFor="arcade-answer" className="sr-only">Your word</label>
+                  <input
+                    ref={inputRef}
+                    id="arcade-answer"
+                    value={word}
+                    onChange={(event) => setWord(event.target.value.replace(/[^a-z]/gi, "").toUpperCase())}
+                    disabled={status !== "PLAYING"}
+                    maxLength={scramble?.length || 24}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    placeholder={status === "PLAYING" ? "TYPE YOUR ANSWER…" : "WAITING FOR THE ROUND…"}
+                    className="arcade-answer-input"
+                  />
+                  <button type="submit" disabled={status !== "PLAYING" || !word.trim()} className="arcade-submit-button">
+                    SUBMIT <span className="material-symbols-outlined">send</span>
+                  </button>
+                </form>
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[11px] font-bold uppercase tracking-wider text-[#d5d9ff]/70">
+                  <span>{status === "PLAYING" ? "Every valid word earns points" : status === "PAUSED" ? "The host paused this match" : "Get ready for the next round"}</span>
+                  <span>{ownWords} WORDS · {ownScore} PTS</span>
+                </div>
+              </div>
+            )}
+
+            <div className="arcade-progress-row">
+              <div className="arcade-clock-icon"><span className="material-symbols-outlined">timer</span></div>
+              <div className="arcade-progress-track"><div className={`arcade-progress-fill ${timer <= 10 && status === "PLAYING" ? "is-low" : ""}`} style={{ width: `${timerProgress}%` }} /></div>
+              <span className="font-label-mono text-[10px] font-bold text-white">{Math.ceil(timerProgress)}%</span>
+            </div>
+
+            <div className="arcade-primary-actions">
+              {status === "WAITING" && isOwner ? (
+                <button type="button" onClick={start} className="arcade-ready-button"><span className="material-symbols-outlined">play_arrow</span> START MATCH</button>
+              ) : status === "WAITING" ? (
+                <div className="arcade-waiting-button"><span className="material-symbols-outlined">hourglass_top</span> WAITING FOR THE HOST</div>
+              ) : status === "PAUSED" && isOwner ? (
+                <button type="button" onClick={togglePause} className="arcade-ready-button"><span className="material-symbols-outlined">play_arrow</span> RESUME MATCH</button>
+              ) : status === "PLAYING" && isOwner ? (
+                <button type="button" onClick={togglePause} className="arcade-secondary-button"><span className="material-symbols-outlined">pause</span> PAUSE MATCH</button>
+              ) : status === "FINISHED" && isOwner ? (
+                <button type="button" onClick={restart} className="arcade-ready-button"><span className="material-symbols-outlined">replay</span> PLAY AGAIN</button>
+              ) : (
+                <div className="arcade-waiting-button"><span className="material-symbols-outlined">{status === "FINISHED" ? "emoji_events" : "bolt"}</span> {statusLabel(status).toUpperCase()}</div>
+              )}
+              <button type="button" onClick={leave} className="arcade-leave-link">LEAVE ROOM</button>
+            </div>
+          </section>
+
+          <aside className="arcade-panel arcade-activity order-3 min-w-0">
+            <div className="arcade-panel-heading">
+              <div>
+                <p>HAPPENING NOW</p>
+                <h2>LIVE ACTIVITY</h2>
+              </div>
+              <span className="arcade-live-dot" aria-label="Live" />
+            </div>
+            <div className="arcade-activity-list" aria-live="polite">
+              {latestActivity.length === 0 ? (
+                <div className="arcade-activity-empty">
+                  <span className="material-symbols-outlined">bolt</span>
+                  <p>Word submissions will show up here as the round heats up.</p>
+                </div>
+              ) : latestActivity.map((item, index) => (
+                <div className="arcade-activity-item" key={`${item.id ?? item.user}-${item.word}-${liveFeed.length - index}`}>
+                  <div className="arcade-activity-avatar">{initials(item.user)}</div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-headline-md text-sm">{item.user}</p>
+                    <p className="text-xs text-[#4d5498]">found <strong className="text-[#252b86]">{item.word.toUpperCase()}</strong></p>
+                  </div>
+                  <span className="arcade-activity-points">+{item.score}</span>
+                </div>
+              ))}
+            </div>
+            <div className="arcade-personal-card">
+              <div className="flex items-center justify-between">
+                <span className="font-label-mono text-[10px] font-bold uppercase tracking-widest text-[#4c529a]">YOUR PERFORMANCE</span>
+                <span className="material-symbols-outlined text-[#565ee0]">military_tech</span>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <div><p className="text-[10px] font-bold uppercase text-[#6269a6]">Your rank</p><p className="font-headline-md text-2xl">{ownRank > 0 ? `#${ownRank}` : "—"}</p></div>
+                <div><p className="text-[10px] font-bold uppercase text-[#6269a6]">Your score</p><p className="font-headline-md text-2xl">{ownScore}</p></div>
+              </div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#d9dcff]"><div className="h-full rounded-full bg-[#555fe2]" style={{ width: `${rankedPlayers.length ? Math.max(4, (ownWords / Math.max(1, totalWords)) * 100) : 0}%` }} /></div>
+              <p className="mt-2 font-label-mono text-[10px] font-bold uppercase text-[#555b9e]">{ownWords} WORDS ACCEPTED</p>
+            </div>
+          </aside>
         </div>
-        <SuccessToast
-          isVisible={successToast !== null}
-          word={successToast?.word ?? ""}
-          score={successToast?.score ?? 0}
-        />
-      </main>
-    </>
+
+        <footer className="arcade-footer flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-7">
+          <span>TAres ARENA <i>•</i> PLAY FAIR. PLAY FAST.</span>
+          <span>{room?.id ? `ROOM ${room.id.slice(0, 8).toUpperCase()}` : "LIVE MULTIPLAYER"}</span>
+        </footer>
+      </div>
+    </main>
   );
 }
