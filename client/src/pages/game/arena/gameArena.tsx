@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { gsap } from "gsap";
@@ -174,7 +174,7 @@ export function Arena() {
     payload: { action: "SET_READY", value: { ready: !isReady } },
   }));
 
-  const sendChat = (event: React.FormEvent<HTMLFormElement>) => {
+  const sendChat = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const message = chatDraft.trim();
     if (!message) return;
