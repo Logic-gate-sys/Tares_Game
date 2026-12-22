@@ -104,8 +104,8 @@ export function Arena() {
     if (!tiles?.length) return;
     const tween = gsap.fromTo(
       tiles,
-      { y: 18, scale: 0.82, rotate: -7, opacity: 0 },
-      { y: 0, scale: 1, rotate: 0, opacity: 1, duration: 0.36, stagger: 0.045, ease: "back.out(1.7)", overwrite: "auto" }
+      { y: 16, scale: 0.9, rotate: -5, opacity: 0 },
+      { y: 0, scale: 1, rotate: 0, opacity: 1, duration: 0.42, stagger: 0.04, ease: "power3.out", overwrite: "auto" }
     );
     return () => tween.kill();
   }, [scramble, reducedMotion]);
@@ -116,8 +116,8 @@ export function Arena() {
     if (!changed || reducedMotion || !scrambleRef.current) return;
     const tween = gsap.fromTo(
       scrambleRef.current,
-      { y: 8, opacity: 0.72 },
-      { y: 0, opacity: 1, duration: 0.28, ease: "power2.out", overwrite: "auto" }
+      { y: 7, opacity: 0.78 },
+      { y: 0, opacity: 1, duration: 0.32, ease: "power3.out", overwrite: "auto" }
     );
     return () => tween.kill();
   }, [status, currentRound, reducedMotion]);
@@ -214,19 +214,18 @@ export function Arena() {
   }));
 
   const toggleSound = () => {
-    setSoundEnabled((enabled) => {
-      const nextEnabled = !enabled;
-      if (nextEnabled) {
-        enableArcadeAudio();
-        playArcadeSound("toggle");
-        previousAudioScene.current = audioScene;
-        setArcadeMusicScene(audioScene);
-      } else {
-        disableArcadeAudio();
-        previousAudioScene.current = null;
-      }
-      return nextEnabled;
-    });
+    if (soundEnabled) {
+      disableArcadeAudio();
+      previousAudioScene.current = null;
+      setSoundEnabled(false);
+      return;
+    }
+
+    enableArcadeAudio();
+    playArcadeSound("toggle");
+    previousAudioScene.current = audioScene;
+    setArcadeMusicScene(audioScene);
+    setSoundEnabled(true);
   };
 
   const toggleReady = () => dispatch(pushToGameRoom({
