@@ -5,7 +5,7 @@ import { gsap } from "gsap";
 import type { RootState } from "#store/store";
 import { pushToGameRoom } from "#store/slices/arena";
 import { MatchResults } from "#components/game/arena/matchResults";
-import { usePrefersReducedMotion } from "#components/animation";
+import { GAME_MOTION, usePrefersReducedMotion } from "#components/animation";
 import { rankPlayers } from "#components/game/arena/ranking";
 import { disableArcadeAudio, enableArcadeAudio, playArcadeSound, setArcadeMusicScene, type ArcadeMusicScene } from "#components/game/arena/audio";
 
@@ -105,7 +105,7 @@ export function Arena() {
     const tween = gsap.fromTo(
       tiles,
       { y: 16, scale: 0.9, rotate: -5, opacity: 0 },
-      { y: 0, scale: 1, rotate: 0, opacity: 1, duration: 0.42, stagger: 0.04, ease: "power3.out", overwrite: "auto" }
+      { y: 0, scale: 1, rotate: 0, opacity: 1, duration: GAME_MOTION.enter, stagger: GAME_MOTION.stagger, ease: GAME_MOTION.ease, overwrite: "auto" }
     );
     return () => tween.kill();
   }, [scramble, reducedMotion]);
@@ -117,7 +117,7 @@ export function Arena() {
     const tween = gsap.fromTo(
       scrambleRef.current,
       { y: 7, opacity: 0.78 },
-      { y: 0, opacity: 1, duration: 0.32, ease: "power3.out", overwrite: "auto" }
+      { y: 0, opacity: 1, duration: GAME_MOTION.duration, ease: GAME_MOTION.ease, overwrite: "auto" }
     );
     return () => tween.kill();
   }, [status, currentRound, reducedMotion]);
