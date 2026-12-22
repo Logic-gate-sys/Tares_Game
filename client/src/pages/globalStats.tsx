@@ -41,7 +41,7 @@ export function GlobalStats() {
   };
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#f9f9ff] text-[#171c26]">
+    <div className="tares-page tares-stats-page min-h-screen overflow-x-hidden bg-[#f9f9ff] text-[#171c26]">
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700;800&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;700&display=swap');
         @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
