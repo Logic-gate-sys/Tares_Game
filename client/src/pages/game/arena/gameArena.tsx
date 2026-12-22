@@ -7,6 +7,7 @@ import { pushToGameRoom } from "#store/slices/arena";
 import { MatchResults } from "#components/game/arena/matchResults";
 import { usePrefersReducedMotion } from "#components/animation";
 import { rankPlayers } from "#components/game/arena/ranking";
+import { playArcadeSound } from "#components/game/arena/audio";
 
 const TOTAL_ROUNDS = 3;
 const ROUND_LENGTH_SECONDS = 60;
@@ -72,6 +73,8 @@ export function Arena() {
   const [shareMessage, setShareMessage] = useState("");
   const [socialTab, setSocialTab] = useState<"chat" | "words">("chat");
   const [chatDraft, setChatDraft] = useState("");
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const previousFeedLength = useRef(liveFeed.length);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrambleRef = useRef<HTMLDivElement>(null);
   const previousScramble = useRef(scramble);
@@ -121,6 +124,17 @@ export function Arena() {
     if (status === "PLAYING") inputRef.current?.focus();
   }, [status, scramble]);
 
+  useEffect(() => {
+    const hasNewSubmission = liveFeed.length > previousFeedLength.current;
+    previousFeedLength.current = liveFeed.length;
+    if (!hasNewSubmission || !soundEnabled) return;
+
+    const latest = liveFeed[liveFeed.length - 1];
+    if (latest && playerId !== undefined && String(latest.id) === String(playerId)) {
+      playArcadeSound("success");
+    }
+  }, [liveFeed, playerId, soundEnabled]);
+
   useEffect(() => () => {
     if (shareTimer.current !== null) window.clearTimeout(shareTimer.current);
   }, []);
@@ -166,6 +180,14 @@ export function Arena() {
     type: "in:game",
     payload: { action: "RESTART_GAME", value: { userId: playerId ?? 0 } },
   }));
+
+  const toggleSound = () => {
+    setSoundEnabled((enabled) => {
+      const nextEnabled = !enabled;
+      if (nextEnabled) playArcadeSound("toggle");
+      return nextEnabled;
+    });
+  };
 
   const toggleReady = () => dispatch(pushToGameRoom({
     type: "in:game",
@@ -225,6 +247,9 @@ export function Arena() {
             </div>
             <button type="button" onClick={() => setShowRules((open) => !open)} aria-expanded={showRules} aria-label="Game rules" className="arcade-icon-button">
               <span className="material-symbols-outlined">info</span>
+            </button>
+            <button type="button" onClick={toggleSound} aria-pressed={soundEnabled} aria-label={soundEnabled ? "Mute sound effects" : "Enable sound effects"} className="arcade-icon-button">
+              <span className="material-symbols-outlined">{soundEnabled ? "volume_up" : "volume_off"}</span>
             </button>
             <button type="button" onClick={shareRoom} aria-label="Copy room link" className="arcade-icon-button">
               <span className="material-symbols-outlined">share</span>
