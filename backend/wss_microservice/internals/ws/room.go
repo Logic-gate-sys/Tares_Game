@@ -63,7 +63,7 @@ func (gr *GameRoom) persistCompletedMatch() {
 	}
 
 	scores := gr.gameEngine.CurrentGameData(gr.Room.Id, gr.round, gr.status, gr.timeLeft).Scores.([]game_engine.Score)
-	wordCounts := gr.gameEngine.CurrentGameData(gr.Room.Id, gr.round, gr.status, gr.timeLeft).WordCounts
+	wordCounts := gr.gameEngine.CompletedMatchWordCounts()
 	winnerID := 0
 	var winnerScore float32
 	for _, score := range scores {
