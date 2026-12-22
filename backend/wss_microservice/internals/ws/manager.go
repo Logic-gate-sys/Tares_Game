@@ -36,6 +36,7 @@ type roomManager struct {
 	sync.RWMutex
 	grpcClient     *grpc.UserGRPCClient
 	rooms          map[string]*GameRoom // All available rooms online
+	disconnectedRooms map[int32]string // room affinity retained across unexpected socket loss
 	lobbyClients   map[*client]bool     // all clients with no rooms yet
 	roomStore      *store.PostGresRoomStore
 	pendingJoins   map[string]*pendingJoin
@@ -51,6 +52,7 @@ func NewRoomManager(roomStore *store.PostGresRoomStore, grpcClient *grpc.UserGRP
 	return &roomManager{
 		grpcClient:     grpcClient,
 		rooms:          make(map[string]*GameRoom),
+		disconnectedRooms: make(map[int32]string),
 		lobbyClients:   make(map[*client]bool),
 		lobbyJoin:      make(chan *client),
 		lobbyLeave:     make(chan *client),
@@ -81,6 +83,23 @@ func (rm *roomManager) Run() {
 			}
 			rm.broadCastLobbyEventToClientNB(client, event)
 			log.Printf("Client: %s joined lobby", client.name)
+
+			// Restore a recently disconnected player directly to their previous room.
+			if roomID, ok := rm.takeDisconnectedRoom(client.UserId); ok {
+				room, roomErr := rm.roomStore.GetRoomById(ctx, roomID)
+				if roomErr == nil {
+					if joinErr, playerRoom := rm.joinRoom(client, room); joinErr == nil {
+						delete(rm.lobbyClients, client)
+						playerRoom.join <- client
+						log.Printf("Restored %s to room %s after reconnect", client.name, roomID)
+					} else {
+						rm.broadCastLobbyEventToClientNB(client, events.LobbyStateBroadcast{
+							Which: events.JoinResponse,
+							Data: map[string]any{"accepted": false, "message": joinErr.Error()},
+						})
+					}
+				}
+			}
 
 		// INFO: Find a way to ensure room owner client is last to leave lobby(
 		// this client need to accepts others into his room/ start , initial game)
@@ -262,6 +281,24 @@ func (rm *roomManager) Run() {
 			}
 		}
 	}
+}
+
+// rememberRoom records a player's room before a disconnected client is removed.
+func (rm *roomManager) rememberRoom(userID int32, roomID string) {
+	rm.Lock()
+	rm.disconnectedRooms[userID] = roomID
+	rm.Unlock()
+}
+
+// takeDisconnectedRoom consumes the previous room association exactly once.
+func (rm *roomManager) takeDisconnectedRoom(userID int32) (string, bool) {
+	rm.Lock()
+	defer rm.Unlock()
+	roomID, ok := rm.disconnectedRooms[userID]
+	if ok {
+		delete(rm.disconnectedRooms, userID)
+	}
+	return roomID, ok
 }
 
 // This function joins a client to an active game-room. Client may be room owner.
