@@ -1,4 +1,4 @@
-import { gameReducer, addPlayer, removePlayer, resetArena } from '../src/store/slices/arena'
+import gameReducer, { addPlayer, removePlayer, resetArena } from '../src/store/slices/arena'
 import { authReducer, initialAuthState, type AuthAction } from '../src/store/authReducer'
 import { describe, it, expect } from 'vitest'
 
