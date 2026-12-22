@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   useGetGlobalRankingsQuery,
   useGetHallOfFameQuery,
@@ -195,7 +195,9 @@ function PlayerRow({ player }: { player: GlobalRankingEntry }) {
       <td className="border-r-4 border-[#121721] p-6">
         <div className="flex items-center gap-4">
           <Avatar src={player.avatarUrl} alt={player.avatarAlt ?? `${player.name} avatar`} className="h-12 w-12" />
-          <span className="font-bold">{player.name}</span>
+          <Link to={`/players/${player.id}`} className="font-bold underline decoration-2 underline-offset-4 hover:text-[#ba0900]">
+            {player.name}
+          </Link>
           {player.isCurrentUser && <span className="text-sm font-bold text-[#ba0900]">(YOU)</span>}
         </div>
       </td>
