@@ -35,12 +35,24 @@ export function usePrefersReducedMotion() {
  */
 export function useAnimation() {
   const prefersReducedMotion = usePrefersReducedMotion();
-  const activeTweens = useRef(new Set<gsap.core.Tween>());
+  const activeTweens = useRef(new Map<gsap.core.Tween, HTMLElement>());
 
   useEffect(() => () => {
-    activeTweens.current.forEach((tween) => tween.kill());
+    activeTweens.current.forEach((ghost, tween) => {
+      tween.kill();
+      ghost.remove();
+    });
     activeTweens.current.clear();
   }, []);
+
+  useEffect(() => {
+    if (!prefersReducedMotion) return;
+    activeTweens.current.forEach((ghost, tween) => {
+      tween.kill();
+      ghost.remove();
+    });
+    activeTweens.current.clear();
+  }, [prefersReducedMotion]);
 
   const handleKeyDownAnimation = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (prefersReducedMotion || event.key.length !== 1 || event.key === " ") return;
@@ -86,7 +98,7 @@ export function useAnimation() {
         },
       }
     );
-    activeTweens.current.add(tween);
+    activeTweens.current.set(tween, ghost);
   };
 
   const backgroundLetters = useMemo<ScatteredLetter[]>(() => {
