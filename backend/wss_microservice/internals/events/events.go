@@ -27,6 +27,9 @@ const (
 	ResumeGame  GameRoomAction = "RESUME_GAME"
 	RestartGame GameRoomAction = "RESTART_GAME"
 	LeaveGame   GameRoomAction = "LEAVE_GAME"
+	SendChat GameRoomAction = "SEND_CHAT"
+	SendReaction GameRoomAction = "SEND_REACTION"
+	SetReady GameRoomAction = "SET_READY"
 )
 
 type InlobbyUserAction struct {
@@ -63,6 +66,9 @@ const (
 	ToJoinedClient  Which = "room:to:joined-client"
 	ClientLeft      Which = "room:client:left"
 	WordSubmitted   Which = "room:word-submitted"
+	ChatMessage Which = "room:chat:message"
+	PlayerReaction Which = "room:player:reaction"
+	PlayerReady Which = "room:player:ready"
 )
 
 type LobbyStateBroadcast struct {
@@ -90,6 +96,7 @@ type GameStateData struct {
 	ScrambledWord string         `json:"scrambledWord"`
 	Scores        any            `json:"scores"` // this should be Scores in game_engine 
 	WordCounts    map[string]int `json:"wordCounts"`
+	ReadyPlayers map[string]bool `json:"readyPlayers"`
 }
 
 type Status string
