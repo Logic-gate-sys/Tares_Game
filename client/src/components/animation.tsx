@@ -92,8 +92,8 @@ export function useAnimation() {
         rotate: 0,
         scale: 1,
         opacity: 0,
-        duration: 0.38,
-        ease: "power2.out",
+        duration: GAME_MOTION.enter,
+        ease: GAME_MOTION.ease,
         overwrite: "auto",
         onComplete: () => {
           ghost.remove();
