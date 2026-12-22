@@ -10,6 +10,22 @@ export type GameStatePayload = {
   round: number;
   status: "WAITING" | "COUNTDOWN" | "PLAYING" | "ROUND_OVER" | "FINISHED" | "PAUSED";
   timeLeft: number;
+  readyPlayers?: Record<string, boolean>;
+}
+
+export interface RoomChatMessage {
+  id: number;
+  name: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface RoomReaction {
+  eventId: string;
+  id: number;
+  name: string;
+  reaction: string;
+  createdAt: string;
 }
 
 // Client --> Server Message format
@@ -31,6 +47,9 @@ export type ClientMessage =
       value: { userId: number }
     }
       | { action: 'SEND_WORD', value: { word: string } }
+      | { action: 'SEND_CHAT', value: { message: string } }
+      | { action: 'SEND_REACTION', value: { reaction: string } }
+      | { action: 'SET_READY', value: { ready: boolean } }
   }
 
 // Server --> Client Message format
@@ -54,5 +73,8 @@ export type ServerMessage =
     }
     | { which: 'room:client:left', data: { id: number, name: string }, message?: string }
     | { which: 'owner:starts:game', data: GameStatePayload, message?: string }
+    | { which: 'room:chat:message', data: RoomChatMessage, message?: string }
+    | { which: 'room:player:reaction', data: Omit<RoomReaction, 'eventId'>, message?: string }
+    | { which: 'room:player:ready', data: { readyPlayers: Record<string, boolean>; readyCount: number; totalPlayers: number }, message?: string }
   }
   | {type:'error', payload:{error: unknown, message:string}}
