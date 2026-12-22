@@ -115,11 +115,13 @@ export function PlayerProfile() {
           </div>
         </section>
 
-        <section aria-label="Competitive statistics" className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <section aria-label="Competitive statistics" className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
           <StatCard label="Total score" value={formatNumber(profile.totalScore)} />
           <StatCard label="Words unscrambled" value={formatNumber(profile.wordsUnscrambled)} />
           <StatCard label="Matches played" value={formatNumber(profile.gamesPlayed)} />
+          <StatCard label="Matches won" value={formatNumber(profile.gamesWon)} />
           <StatCard label="Win rate" value={`${profile.winRate.toFixed(1)}%`} />
+          <StatCard label="Accuracy" value={`${profile.accuracy}%`} />
         </section>
 
         <section className="overflow-hidden border-4 border-deep-ink bg-paper-white neubrutal-shadow-lg">
