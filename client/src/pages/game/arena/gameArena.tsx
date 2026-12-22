@@ -6,6 +6,7 @@ import type { RootState } from "#store/store";
 import { pushToGameRoom } from "#store/slices/arena";
 import { MatchResults } from "#components/game/arena/matchResults";
 import { usePrefersReducedMotion } from "#components/animation";
+import { rankPlayers } from "#components/game/arena/ranking";
 
 const TOTAL_ROUNDS = 3;
 const ROUND_LENGTH_SECONDS = 60;
@@ -77,10 +78,7 @@ export function Arena() {
   const previousPhase = useRef({ status, round: currentRound });
   const shareTimer = useRef<number | null>(null);
 
-  const rankedPlayers = useMemo(
-    () => [...playersStats].sort((a, b) => b.cumlativeScore - a.cumlativeScore || a.name.localeCompare(b.name)),
-    [playersStats]
-  );
+  const rankedPlayers = useMemo(() => rankPlayers(playersStats), [playersStats]);
   const ownRank = playerId === undefined ? 0 : rankedPlayers.findIndex((player) => player.id === playerId) + 1;
   const ownPlayer = rankedPlayers.find((player) => player.id === playerId);
   const ownScore = ownPlayer?.cumlativeScore ?? activeUserStats?.score ?? 0;
