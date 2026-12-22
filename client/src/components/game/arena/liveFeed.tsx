@@ -18,7 +18,22 @@ type LivePlayer = {
 export const LiveFeed = ({ feed, players }: { feed: FeedItem[]; players: LivePlayer[] }) => {
   const feedRef = useRef<HTMLDivElement>(null);
   const previousFeedLength = useRef(feed.length);
+  const activeFeedTweens = useRef(new Map<HTMLElement, gsap.core.Tween>());
   const prefersReducedMotion = usePrefersReducedMotion();
+
+  useEffect(() => () => {
+    activeFeedTweens.current.forEach((tween) => tween.kill());
+    activeFeedTweens.current.clear();
+  }, []);
+
+  useEffect(() => {
+    if (!prefersReducedMotion) return;
+    activeFeedTweens.current.forEach((tween, element) => {
+      tween.kill();
+      gsap.set(element, { clearProps: "opacity,transform" });
+    });
+    activeFeedTweens.current.clear();
+  }, [prefersReducedMotion]);
 
   // Animate only the newly appended submission; rapid events never restart
   // older entries and the active tween is cancelled if the component unmounts.
@@ -35,9 +50,16 @@ export const LiveFeed = ({ feed, players }: { feed: FeedItem[]; players: LivePla
     const tween = gsap.fromTo(
       latestEntry,
       { opacity: 0, y: 8 },
-      { opacity: 1, y: 0, duration: 0.2, ease: "power2.out", overwrite: "auto" }
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.2,
+        ease: "power2.out",
+        overwrite: "auto",
+        onComplete: () => activeFeedTweens.current.delete(latestEntry),
+      }
     );
-    return () => tween.kill();
+    activeFeedTweens.current.set(latestEntry, tween);
   }, [feed.length, prefersReducedMotion]);
 
   return (
