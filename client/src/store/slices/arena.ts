@@ -19,6 +19,7 @@ export type GameState = {
   chatMessages: RoomChatMessage[];
   reactions: RoomReaction[];
   readyPlayers: Record<string, boolean>;
+  interactionNotice?: string;
 }
 // {roomId, round, scores, scrambleWord, status, timeLeft, wordCount, message, which }
 
@@ -77,6 +78,9 @@ export const gameSlice = createSlice({
     setReadyPlayers: (state, action: PayloadAction<Record<string, boolean>>) => {
       state.readyPlayers = action.payload;
     },
+    setInteractionNotice: (state, action: PayloadAction<string | undefined>) => {
+      state.interactionNotice = action.payload;
+    },
     // handles all clinet --> server messages sending
     pushToGameRoom: (_state, _action: PayloadAction<ClientMessage>) => { }, 
   }
@@ -93,5 +97,6 @@ export const {
   addReaction,
   removeReaction,
   setReadyPlayers,
+  setInteractionNotice,
 } = gameSlice.actions;
 export default gameSlice.reducer;
