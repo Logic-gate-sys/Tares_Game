@@ -55,51 +55,53 @@ type GameRoom struct {
 	matchID    string
 	persisted  bool
 	userClient *usergrpc.UserGRPCClient
+	readyPlayers map[int32]bool
+	lastChatAt map[int32]time.Time
 }
 
 func (gr *GameRoom) currentGameData() events.GameStateData {
-\tdata := gr.gameEngine.CurrentGameData(gr.Room.Id, gr.round, gr.status, gr.timeLeft)
-\tdata.ReadyPlayers = serializeReadyPlayers(gr.readyPlayers)
-\treturn data
+	data := gr.gameEngine.CurrentGameData(gr.Room.Id, gr.round, gr.status, gr.timeLeft)
+	data.ReadyPlayers = serializeReadyPlayers(gr.readyPlayers)
+	return data
 }
 
 func (gr *GameRoom) broadcastRoomEvent(event events.GameStateBroadcast) {
-\tfor client := range gr.Clients {
-\t\tgr.broadCastGameStateToClientNB(client, event)
-\t}
+	for client := range gr.Clients {
+		gr.broadCastGameStateToClientNB(client, event)
+	}
 }
 
 func (gr *GameRoom) broadcastReadyState() {
-\tgr.broadcastRoomEvent(events.GameStateBroadcast{
-\t\tWhich: events.PlayerReady,
-\t\tData: map[string]any{
-\t\t\t"readyPlayers": serializeReadyPlayers(gr.readyPlayers),
-\t\t\t"readyCount": readyCount(gr.readyPlayers),
-\t\t\t"totalPlayers": len(gr.Clients),
-\t\t},
-\t\tMessage: "Player readiness updated",
-\t})
+	gr.broadcastRoomEvent(events.GameStateBroadcast{
+		Which: events.PlayerReady,
+		Data: map[string]any{
+			"readyPlayers": serializeReadyPlayers(gr.readyPlayers),
+			"readyCount": readyCount(gr.readyPlayers),
+			"totalPlayers": len(gr.Clients),
+		},
+		Message: "Player readiness updated",
+	})
 }
 
 func (gr *GameRoom) sendInteractionError(userID string, message string) {
-\tfor client := range gr.Clients {
-\t\tif strconv.Itoa(int(client.UserId)) == userID {
-\t\t\tselect {
-\t\t\tcase client.errorToClient <- events.ErrorStateBroadcast{Message: message}:
-\t\t\tdefault:
-\t\t\t}
-\t\t\treturn
-\t\t}
-\t}
+	for client := range gr.Clients {
+		if strconv.Itoa(int(client.UserId)) == userID {
+			select {
+			case client.errorToClient <- events.ErrorStateBroadcast{Message: message}:
+			default:
+			}
+			return
+		}
+	}
 }
 
 func (gr *GameRoom) findRoomClient(userID string) *client {
-\tfor client := range gr.Clients {
-\t\tif strconv.Itoa(int(client.UserId)) == userID {
-\t\t\treturn client
-\t\t}
-\t}
-\treturn nil
+	for client := range gr.Clients {
+		if strconv.Itoa(int(client.UserId)) == userID {
+			return client
+		}
+	}
+	return nil
 }
 
 func (gr *GameRoom) persistCompletedMatch() {
@@ -156,6 +158,13 @@ func (gr *GameRoom) Run() {
 		// client joins room inform other room members
 		case c := <-gr.join:
 			gr.Clients[c] = true
+			if gr.readyPlayers == nil {
+				gr.readyPlayers = make(map[int32]bool)
+			}
+			if gr.lastChatAt == nil {
+				gr.lastChatAt = make(map[int32]time.Time)
+			}
+			gr.readyPlayers[c.UserId] = false
 			c.room = gr
 			if gr.status == "" {
 				gr.status = events.Waiting
@@ -192,7 +201,10 @@ func (gr *GameRoom) Run() {
 				}
 			}
 			delete(gr.Clients, c)
+			delete(gr.readyPlayers, c.UserId)
+			delete(gr.lastChatAt, c.UserId)
 			c.room = nil
+			gr.broadcastReadyState()
 			log.Printf("Client left Game-Room: %s", gr.Room.Name)
 
 		// client interactions: sending events into game room
