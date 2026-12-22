@@ -1,5 +1,5 @@
 import type { Room } from "#types/entities";
-import type { ClientMessage } from "#types/messages";
+import type { ClientMessage, RoomChatMessage, RoomReaction } from "#types/messages";
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 
@@ -16,6 +16,9 @@ export type GameState = {
   message?: string;
   // current words submitted by user and it's associated score 
   liveFeed: { id?: number, user: string, word: string, score: number}[];
+  chatMessages: RoomChatMessage[];
+  reactions: RoomReaction[];
+  readyPlayers: Record<string, boolean>;
 }
 // {roomId, round, scores, scrambleWord, status, timeLeft, wordCount, message, which }
 
@@ -25,6 +28,9 @@ const initGameState: GameState = {
   activeUserStats: {score:0, rank:"unkown"},
   scramble: '',
   liveFeed: [],
+  chatMessages: [],
+  reactions: [],
+  readyPlayers: {},
   round: {roundNo:0, winner:"", totalRound:5}
 }
 
@@ -45,6 +51,7 @@ export const gameSlice = createSlice({
     },
     removePlayer: (state, action: PayloadAction<number>) => {
       state.playersStats = state.playersStats.filter((player) => player.id !== action.payload);
+      delete state.readyPlayers[String(action.payload)];
     },
     resetArena: () => initGameState,
     // all set changes are carried by this
@@ -52,13 +59,39 @@ export const gameSlice = createSlice({
       // Object.assign apply changes by comparing state versus action.payload 
       Object.assign(state, action.payload);
     },
-    addLiveFeed: (state, action: PayloadAction<{id?: number, user: string, word: string, score: number}>) => { 
+    addLiveFeed: (state, action: PayloadAction<{id?: number, user: string, word: string, score: number}>) => {
       state.liveFeed.push({ ...action.payload });
+      if (state.liveFeed.length > 60) state.liveFeed.shift();
+    },
+    addChatMessage: (state, action: PayloadAction<RoomChatMessage>) => {
+      state.chatMessages.push(action.payload);
+      if (state.chatMessages.length > 50) state.chatMessages.shift();
+    },
+    addReaction: (state, action: PayloadAction<RoomReaction>) => {
+      state.reactions.push(action.payload);
+      if (state.reactions.length > 8) state.reactions.shift();
+    },
+    removeReaction: (state, action: PayloadAction<string>) => {
+      state.reactions = state.reactions.filter((reaction) => reaction.eventId !== action.payload);
+    },
+    setReadyPlayers: (state, action: PayloadAction<Record<string, boolean>>) => {
+      state.readyPlayers = action.payload;
     },
     // handles all clinet --> server messages sending
     pushToGameRoom: (_state, _action: PayloadAction<ClientMessage>) => { }, 
   }
 })
 
-export const { addPlayer, removePlayer, resetArena, applyGameState, pushToGameRoom, addLiveFeed } = gameSlice.actions;
+export const {
+  addPlayer,
+  removePlayer,
+  resetArena,
+  applyGameState,
+  pushToGameRoom,
+  addLiveFeed,
+  addChatMessage,
+  addReaction,
+  removeReaction,
+  setReadyPlayers,
+} = gameSlice.actions;
 export default gameSlice.reducer;
