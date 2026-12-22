@@ -106,10 +106,5 @@ export function disableArcadeAudio() {
   musicTimer = null;
   musicScene = null;
   musicStep = 0;
-  if (audioContext?.state === "running") {
-    const now = audioContext.currentTime;
-    const silence = audioContext.createGain();
-    silence.gain.setValueAtTime(0, now);
-    silence.connect(audioContext.destination);
-  }
+  if (audioContext?.state === "running") void audioContext.suspend();
 }
