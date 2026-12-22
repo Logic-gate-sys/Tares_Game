@@ -120,12 +120,6 @@
   --text-display-lg-mobile--letter-spacing: -0.02em;
   --text-display-lg-mobile--font-weight: 800;
 
-  /* Keyframes */
-  @keyframes float {
-    0% { transform: translateY(0px) rotate(0deg); }
-    50% { transform: translateY(-10px) rotate(2deg); }
-    100% { transform: translateY(0px) rotate(0deg); }
-  }
 }
 
 /* Custom Utilities replacing the old @layer utilities */
@@ -151,10 +145,6 @@
 @utility bg-grid {
   background-size: 40px 40px;
   background-image: radial-gradient(circle, #121721 1px, transparent 1px);
-}
-
-@utility float-animation {
-  animation: float 3s ease-in-out infinite;
 }
 
 /* Base global styling targeting standard classes/elements */
