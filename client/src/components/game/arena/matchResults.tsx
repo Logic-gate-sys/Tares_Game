@@ -12,7 +12,7 @@ export function MatchResults({ players }: { players: MatchPlayer[] }) {
   const panelRef = useRef<HTMLElement>(null);
   const prefersReducedMotion = usePrefersReducedMotion();
   const rankedPlayers = useMemo(
-    () => [...players].sort((a, b) => b.cumlativeScore - a.cumlativeScore),
+    () => [...players].sort((a, b) => (b.cumlativeScore - a.cumlativeScore) || (a.id - b.id)),
     [players]
   );
   const winner = rankedPlayers[0];
