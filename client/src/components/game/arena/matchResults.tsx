@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { gsap } from "gsap";
 import { usePrefersReducedMotion } from "../../animation";
+import { rankPlayers } from "./ranking";
 
 type MatchPlayer = {
   id: number;
@@ -11,10 +12,7 @@ type MatchPlayer = {
 export function MatchResults({ players }: { players: MatchPlayer[] }) {
   const panelRef = useRef<HTMLElement>(null);
   const prefersReducedMotion = usePrefersReducedMotion();
-  const rankedPlayers = useMemo(
-    () => [...players].sort((a, b) => b.cumlativeScore - a.cumlativeScore),
-    [players]
-  );
+  const rankedPlayers = useMemo(() => rankPlayers(players), [players]);
   const winner = rankedPlayers[0];
 
   useEffect(() => {
