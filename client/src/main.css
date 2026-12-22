@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=DM+Mono:wght@400;500&family=Lilita+One&family=Nunito:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=DM+Mono:wght@400;500&family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700;800;900&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
 
 /* Core Tailwind Import */
@@ -1216,3 +1216,179 @@ html,body { background:var(--game-void); }
 .game-enter { animation:game-pop-in var(--game-base) var(--game-ease) both; }
 .game-celebrate { animation:game-celebrate var(--game-slow) var(--game-ease) both; }
 @media(prefers-reduced-motion:reduce) { .game-enter,.game-celebrate { animation:none !important; } }
+
+
+/* TARES visual system v2 — one playful, warm arcade identity. */
+:root {
+  --game-void:#1b1230;
+  --game-ink:#24163f;
+  --game-night:#281943;
+  --game-panel:#39245e;
+  --game-panel-raised:#50327f;
+  --game-blue:#7046d3;
+  --game-blue-light:#9069f2;
+  --game-cyan:#62ddc6;
+  --game-gold:#e3f36e;
+  --game-coral:#ff8067;
+  --game-pink:#ff72a8;
+  --game-paper:#fff6e8;
+  --game-muted:#c7b9df;
+  --game-border:rgba(255,246,232,.18);
+  --game-shadow:0 16px 40px rgba(12,6,28,.28);
+  --game-ease:cubic-bezier(.2,.75,.25,1);
+  --game-fast:150ms;
+  --game-base:240ms;
+  --game-slow:420ms;
+  color-scheme:dark;
+}
+html,body,#root { min-height:100%; }
+html { background:var(--game-void); }
+body {
+  margin:0;
+  background:var(--game-void);
+  color:var(--game-paper);
+  font-family:"Nunito",ui-sans-serif,system-ui,sans-serif;
+  font-weight:600;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+:where(h1,h2,h3,h4,h5,h6,.font-headline-md,.font-headline-lg,.font-display-lg,.font-display-lg-mobile,.arcade-wordmark,.arcade-ranking-heading h1,.arcade-panel-heading h2) {
+  font-family:"Fredoka",ui-rounded,system-ui,sans-serif !important;
+  font-weight:700 !important;
+  letter-spacing:-.025em;
+}
+:where(button,.font-label-bold,.arcade-ready-button,.arcade-waiting-button,.arcade-secondary-button) {
+  font-family:"Fredoka",ui-rounded,system-ui,sans-serif;
+  font-weight:600;
+}
+:where(input,textarea,select) { font-family:"Nunito",ui-sans-serif,sans-serif; }
+:where(.font-label-mono,.font-mono,.space-mono,.arcade-round-pill,.arcade-score,.arcade-rank-score,.arcade-timer,.arcade-exit-button,.arcade-submit-button) {
+  font-family:"Chakra Petch",ui-monospace,monospace !important;
+  font-weight:700;
+}
+::selection { background:var(--game-gold); color:var(--game-ink); }
+:where(button,a,input,textarea,select,[role=button]):focus-visible { outline:3px solid var(--game-gold) !important; outline-offset:3px; }
+
+/* One surface language: ink-purple foundations, grape play surfaces, warm paper, citrus wins. */
+.arcade-backdrop,.tares-auth-page {
+  background:
+    radial-gradient(circle at 12% 16%,rgba(255,114,168,.18) 0 2px,transparent 3px),
+    radial-gradient(circle at 84% 12%,rgba(227,243,110,.18) 0 3px,transparent 4px),
+    radial-gradient(ellipse at 50% 0%,#52327f 0%,#2b1b49 52%,#1b1230 100%);
+  background-size:62px 62px,86px 86px,auto;
+}
+.arcade-shell { background:var(--game-blue); border-color:var(--game-ink); box-shadow:var(--game-shadow),0 0 0 5px rgba(227,243,110,.08); }
+.arcade-header { color:var(--game-ink); background:linear-gradient(135deg,#a98af4 0%,#8965e4 55%,#7046d3 100%); border-color:rgba(36,22,63,.55); }
+.arcade-wordmark { color:var(--game-gold); -webkit-text-stroke:1px var(--game-ink); text-shadow:2px 3px 0 var(--game-ink); }
+.arcade-wordmark span { color:var(--game-paper); }
+.arcade-round-pill { background:var(--game-ink); border-color:#160d27; color:var(--game-paper); }
+.arcade-round-pill strong,.arcade-live-dot { color:var(--game-cyan); }
+.arcade-trophy { background:linear-gradient(145deg,#39245e,#24163f); border-color:var(--game-paper); color:var(--game-gold); }
+.arcade-icon-button,.arcade-exit-button { background:var(--game-gold); border-color:var(--game-ink); color:var(--game-ink); box-shadow:0 3px 0 var(--game-ink); }
+.arcade-layout { background:linear-gradient(145deg,#7952db,#6840c2); }
+.arcade-panel,.arcade-ranking-panel { background:var(--game-panel); border-color:var(--game-ink); box-shadow:0 5px 0 rgba(25,13,44,.6); }
+.arcade-panel-heading { background:#2d1d4c; border-color:rgba(255,246,232,.12); color:var(--game-paper); }
+.arcade-panel-heading p,.arcade-ranking-heading p { color:var(--game-cyan); }
+.arcade-panel-heading h2 { color:var(--game-paper); }
+.arcade-player-row,.arcade-activity-item,.arcade-chat-message { background:var(--game-paper); color:var(--game-ink); border-color:#d8c9e8; }
+.arcade-player-self,.arcade-rank-self { background:#f2f7bd !important; color:var(--game-ink) !important; border-color:var(--game-gold); }
+.arcade-score,.arcade-rank-score,.arcade-activity-points { background:var(--game-ink); color:var(--game-gold); }
+.arcade-ranking-heading { color:var(--game-gold); }
+.arcade-rank-row { background:#2d1d4c; color:var(--game-paper); border-color:rgba(255,246,232,.1); }
+.arcade-rank-row:nth-child(even) { background:#49306e; }
+.arcade-rank-number.rank-1,.arcade-rank-number.rank-2,.arcade-rank-number.rank-3 { background:var(--game-gold); color:var(--game-ink); }
+.arcade-play-panel { background:linear-gradient(145deg,#34204f,#24163f); border-color:var(--game-ink); }
+.arcade-timer { background:var(--game-ink); border-color:var(--game-cyan); color:var(--game-paper); }
+.arcade-timer .material-symbols-outlined { color:var(--game-cyan); }
+.arcade-timer-danger { background:#a63d67; border-color:#ffb1bf; }
+.arcade-letters { background:radial-gradient(circle at 50% 0%,rgba(144,105,242,.24),transparent 75%),#1b1230; border-color:rgba(227,243,110,.35); }
+.arcade-letter { background:linear-gradient(180deg,#fffdf6,#f4e8d5); border-color:#3b275e; color:var(--game-ink); box-shadow:0 4px 0 #c7b6d8,inset 0 2px 0 #fff; font-family:"Fredoka",sans-serif !important; }
+.arcade-answer-form { background:var(--game-paper); border-color:var(--game-ink); }
+.arcade-answer-input { color:var(--game-ink); font-family:"Nunito",sans-serif !important; }
+.arcade-submit-button { background:var(--game-cyan); color:var(--game-ink); border-color:var(--game-ink); box-shadow:0 3px 0 var(--game-ink); }
+.arcade-progress-track { background:var(--game-ink); border-color:var(--game-ink); }
+.arcade-progress-fill { background:repeating-linear-gradient(135deg,var(--game-gold) 0 9px,#c7dc54 9px 18px); }
+.arcade-progress-fill.is-low { background:repeating-linear-gradient(135deg,#ff9caf 0 9px,#ec668a 9px 18px); }
+.arcade-ready-button,.arcade-ready-toggle { background:linear-gradient(180deg,#efff9a,#d3e95b); color:var(--game-ink); border-color:var(--game-ink); box-shadow:0 5px 0 var(--game-ink),inset 0 2px 0 rgba(255,255,255,.8); font-family:"Fredoka",sans-serif !important; }
+.arcade-secondary-button { background:var(--game-cyan); color:var(--game-ink); border-color:var(--game-ink); }
+.arcade-roster-footer { background:#2d1d4c; color:var(--game-muted); border-color:rgba(255,246,232,.12); }
+.arcade-footer { background:#2d1d4c; color:var(--game-muted); border-color:rgba(255,246,232,.12); }
+.arcade-social-tabs button[aria-selected=true] { background:var(--game-gold); color:var(--game-ink); }
+
+/* Auth shares the exact type scale, controls, and game-world surfaces. */
+.tares-auth-page { color:var(--game-paper); font-family:"Nunito",sans-serif !important; }
+.tares-auth-main { isolation:isolate; min-height:calc(100svh - 72px); padding:clamp(24px,5vh,56px) 16px; }
+.tares-auth-card {
+  width:min(100%,620px); border:3px solid var(--game-ink) !important; border-radius:26px;
+  background:linear-gradient(145deg,#fff8ec,#f0e8ff) !important; color:var(--game-ink) !important;
+  padding:clamp(24px,4vw,44px) !important;
+  box-shadow:0 8px 0 var(--game-ink),0 24px 60px rgba(12,6,28,.32),inset 0 2px 0 #fff !important;
+}
+.tares-auth-card h1 { color:var(--game-ink) !important; font-family:"Fredoka",sans-serif !important; font-size:clamp(2.25rem,5vw,3.6rem) !important; line-height:.98; }
+.tares-auth-card h1 span { color:#d94c8b !important; }
+.tares-auth-card label { color:#4b3370 !important; font-family:"Fredoka",sans-serif !important; font-size:.88rem; font-weight:600; letter-spacing:.035em; }
+.tares-auth-card input:not([type=file]) {
+  min-height:52px; border:2px solid #d2c2e6 !important; border-radius:12px !important;
+  background:#fffdf8 !important; color:var(--game-ink) !important; font-family:"Nunito",sans-serif !important;
+  font-size:1rem; font-weight:700; box-shadow:inset 0 2px 3px rgba(36,22,63,.06);
+}
+.tares-auth-card input:focus { border-color:var(--game-blue) !important; box-shadow:0 0 0 4px rgba(112,70,211,.16) !important; }
+.tares-auth-card input::placeholder { color:#9a8bad !important; font-family:"Nunito",sans-serif; font-size:.9rem; }
+.tares-auth-card button[type=submit] {
+  min-height:58px; border:3px solid var(--game-ink) !important; border-radius:15px !important;
+  background:linear-gradient(180deg,#efff9a,#d3e95b) !important; color:var(--game-ink) !important;
+  font-family:"Fredoka",sans-serif !important; font-size:1.35rem; letter-spacing:.015em;
+  box-shadow:0 5px 0 var(--game-ink) !important;
+  transition:transform var(--game-base) var(--game-ease),box-shadow var(--game-base) var(--game-ease),filter var(--game-base) var(--game-ease);
+}
+.tares-auth-card button[type=submit]:hover:not(:disabled) { transform:translateY(2px); box-shadow:0 3px 0 var(--game-ink) !important; }
+.tares-auth-card button[type=submit]:active:not(:disabled) { transform:translateY(5px); box-shadow:none !important; }
+.tares-auth-card button:not([type=submit]) { color:#4b3370; font-family:"Nunito",sans-serif; font-weight:800; }
+.tares-auth-card button:not([type=submit]):hover { color:#d94c8b; }
+.tares-auth-card > div:first-child { border-radius:999px; background:var(--game-ink); color:var(--game-gold); font-family:"Fredoka",sans-serif; letter-spacing:.04em; }
+
+/* Global chrome stays in document flow; the arena owns its own compact header. */
+.tares-global-nav { position:relative; top:auto; z-index:20; background:#2d1d4c !important; border:0 !important; border-bottom:1px solid rgba(255,246,232,.14) !important; box-shadow:none !important; }
+.tares-global-nav :where(a,div) { font-family:"Fredoka",sans-serif; }
+.tares-page,.tares-auth-page { font-family:"Nunito",sans-serif; }
+.tares-page :where(p,li,label,a,button,input,textarea,select) { font-family:"Nunito",sans-serif; }
+.tares-page :where(h1,h2,h3,h4,h5,h6) { font-family:"Fredoka",sans-serif !important; }
+.arcade-header { position:relative; z-index:2; }
+.arcade-layout { min-width:0; }
+.arcade-shell,.arcade-layout,.arcade-panel,.arcade-center,.arcade-roster,.arcade-activity { min-width:0; }
+.arcade-shell { overflow:clip; }
+.arcade-layout { align-items:start; }
+.arcade-panel { max-width:100%; }
+:where(button,a,[role=button]) { transition-timing-function:var(--game-ease); }
+:where(button,a,[role=button]):active:not(:disabled) { transform:translateY(1px) scale(.985); }
+.arcade-rank-row,.arcade-player-row,.arcade-activity-item,.arcade-chat-message { transition:transform var(--game-base) var(--game-ease),background-color var(--game-base) var(--game-ease),border-color var(--game-base) var(--game-ease); }
+@keyframes game-pop-in { from { opacity:0; transform:translateY(10px) scale(.975); } to { opacity:1; transform:translateY(0) scale(1); } }
+@keyframes game-celebrate { 0% { transform:scale(.94); } 60% { transform:scale(1.035); } 100% { transform:scale(1); } }
+.game-enter { animation:game-pop-in var(--game-base) var(--game-ease) both; }
+.game-celebrate { animation:game-celebrate var(--game-slow) var(--game-ease) both; }
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+  .game-enter,.game-celebrate { animation:none !important; }
+}
+
+
+/* Translate legacy utility colors into the current palette so older screens
+   cannot reintroduce the retired red / sky-blue / charcoal theme. */
+.tares-page :where(.bg-action-red,.bg-primary-container,[class*="bg-[#EC2513]"]) {
+  background-color:var(--game-pink) !important; color:var(--game-ink) !important;
+}
+.tares-page :where(.bg-sky-blue,.bg-secondary-container,[class*="bg-[#BFE6F7]"]) {
+  background-color:var(--game-cyan) !important; color:var(--game-ink) !important;
+}
+.tares-page :where(.bg-deep-ink,[class*="bg-[#121721]"]) {
+  background-color:var(--game-ink) !important; color:var(--game-paper) !important;
+}
+.tares-page :where(.bg-paper-white,.bg-white,[class*="bg-[#f9f9ff]"]) {
+  background-color:var(--game-paper) !important; color:var(--game-ink) !important;
+}
+.tares-page :where(.text-action-red,.text-primary,[class*="text-[#EC2513]"]) { color:var(--game-pink) !important; }
+.tares-page :where(.text-deep-ink,[class*="text-[#121721]"]) { color:var(--game-ink) !important; }
+.tares-page :where(.border-deep-ink,[class*="border-[#121721]"]) { border-color:var(--game-ink) !important; }
+.tares-auth-page :where(.bg-action-red,.bg-primary-container) { background-color:var(--game-pink) !important; color:var(--game-ink) !important; }
+.tares-auth-page :where(.bg-sky-blue,.bg-secondary-container) { background-color:var(--game-cyan) !important; color:var(--game-ink) !important; }
+.tares-auth-page :where(.text-action-red,.text-primary) { color:var(--game-pink) !important; }
