@@ -116,3 +116,18 @@ Leaving a room clears the local arena snapshot immediately. A rejected join
 also clears any previous room state. A transient socket close does not itself
 erase the room state; a subsequent successful room admission must be followed
 by the authoritative joined-client snapshot.
+
+
+## Automatic socket recovery
+
+The browser retries an unexpected WebSocket close with capped exponential backoff
+(starting at one second and capped at fifteen seconds). The Go room manager
+temporarily records the authenticated user's room when a socket disconnects.
+When that user reconnects to the same running service, the manager restores
+their membership without a second owner approval and sends a fresh
+`room:to:joined-client` snapshot. The client clears its old arena snapshot on
+the new socket's open event and rebuilds it from the accepted-room response and
+authoritative game snapshot.
+
+This recovery association is in memory: it survives a transient socket loss
+while the game service process remains running, but not a game-service restart.

@@ -153,8 +153,11 @@ func (c *client) readFromClientPump() {
 			} else {
 				fmt.Printf("Reader failed abnormally for client %s: %v\n", c.name, err)
 			}
-			if c.room != nil {
-				c.room.leave <- c
+			if room := c.room; room != nil {
+				// Preserve room affinity only for unexpected socket loss.
+				// Explicit LEAVE_GAME clears c.room before this path can run.
+				c.manager.rememberRoom(c.UserId, room.Room.Id)
+				room.leave <- c
 			}
 			c.manager.lobbyLeave <- c
 			return
