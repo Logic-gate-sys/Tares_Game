@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { usePrefersReducedMotion } from "../../animation";
 
@@ -19,12 +19,44 @@ export const LiveFeed = ({ feed, players }: { feed: FeedItem[]; players: LivePla
   const feedRef = useRef<HTMLDivElement>(null);
   const previousFeedLength = useRef(feed.length);
   const activeFeedTweens = useRef(new Map<HTMLElement, gsap.core.Tween>());
+  const previousPlayers = useRef(players);
+  const departureTimers = useRef(new Map<number, number>());
+  const [departingPlayers, setDepartingPlayers] = useState<LivePlayer[]>([]);
   const prefersReducedMotion = usePrefersReducedMotion();
 
   useEffect(() => () => {
     activeFeedTweens.current.forEach((tween) => tween.kill());
     activeFeedTweens.current.clear();
   }, []);
+
+  useEffect(() => () => {
+    departureTimers.current.forEach((timer) => window.clearTimeout(timer));
+    departureTimers.current.clear();
+  }, []);
+
+  useEffect(() => {
+    const currentIds = new Set(players.map((player) => player.id));
+    const departed = previousPlayers.current.filter((player) => !currentIds.has(player.id));
+    previousPlayers.current = players;
+
+    if (departed.length > 0) {
+      setDepartingPlayers((current) => [
+        ...current.filter((player) => !currentIds.has(player.id)),
+        ...departed,
+      ]);
+      departed.forEach((player) => {
+        const previousTimer = departureTimers.current.get(player.id);
+        if (previousTimer) window.clearTimeout(previousTimer);
+        const timer = window.setTimeout(() => {
+          setDepartingPlayers((current) => current.filter((entry) => entry.id !== player.id));
+          departureTimers.current.delete(player.id);
+        }, 220);
+        departureTimers.current.set(player.id, timer);
+      });
+    } else {
+      setDepartingPlayers((current) => current.filter((player) => !currentIds.has(player.id)));
+    }
+  }, [players]);
 
   useEffect(() => {
     if (!prefersReducedMotion) return;
@@ -97,8 +129,13 @@ export const LiveFeed = ({ feed, players }: { feed: FeedItem[]; players: LivePla
           <span className="material-symbols-outlined text-[18px]">person</span>
         </div>
         <div className="p-md space-y-sm" aria-live="polite">
-          {players.map((player) => (
-            <PlayerScoreRow key={player.id} player={player} prefersReducedMotion={prefersReducedMotion} />
+          {[...players, ...departingPlayers.filter((player) => !players.some((active) => active.id === player.id))].map((player) => (
+            <PlayerScoreRow
+              key={player.id}
+              player={player}
+              isLeaving={departingPlayers.some((entry) => entry.id === player.id)}
+              prefersReducedMotion={prefersReducedMotion}
+            />
           ))}
         </div>
       </div>
@@ -108,9 +145,11 @@ export const LiveFeed = ({ feed, players }: { feed: FeedItem[]; players: LivePla
 
 function PlayerScoreRow({
   player,
+  isLeaving,
   prefersReducedMotion,
 }: {
   player: LivePlayer;
+  isLeaving: boolean;
   prefersReducedMotion: boolean;
 }) {
   const rowRef = useRef<HTMLDivElement>(null);
@@ -119,18 +158,20 @@ function PlayerScoreRow({
 
   useEffect(() => {
     if (!rowRef.current || prefersReducedMotion) return;
-    const tween = gsap.fromTo(
-      rowRef.current,
-      { opacity: 0, x: 8 },
-      { opacity: 1, x: 0, duration: 0.2, ease: "power2.out", overwrite: "auto" }
-    );
+    const tween = isLeaving
+      ? gsap.to(rowRef.current, { opacity: 0, x: -8, duration: 0.18, ease: "power1.in", overwrite: "auto" })
+      : gsap.fromTo(
+          rowRef.current,
+          { opacity: 0, x: 8 },
+          { opacity: 1, x: 0, duration: 0.2, ease: "power2.out", overwrite: "auto" }
+        );
     return () => tween.kill();
-  }, [prefersReducedMotion]);
+  }, [isLeaving, prefersReducedMotion]);
 
   useEffect(() => {
     const changed = previousScore.current !== player.cumlativeScore;
     previousScore.current = player.cumlativeScore;
-    if (!changed || !scoreRef.current || prefersReducedMotion) return;
+    if (!changed || isLeaving || !scoreRef.current || prefersReducedMotion) return;
 
     const tween = gsap.fromTo(
       scoreRef.current,
@@ -138,7 +179,7 @@ function PlayerScoreRow({
       { y: 0, opacity: 1, duration: 0.22, ease: "power2.out", overwrite: "auto" }
     );
     return () => tween.kill();
-  }, [player.cumlativeScore, prefersReducedMotion]);
+  }, [player.cumlativeScore, isLeaving, prefersReducedMotion]);
 
   return (
     <div ref={rowRef} className="flex justify-between border-b-2 border-deep-ink/10 pb-xs last:border-0">
