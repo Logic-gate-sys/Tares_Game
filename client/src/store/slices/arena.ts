@@ -46,7 +46,11 @@ export const gameSlice = createSlice({
       const existing = state.playersStats.findIndex((player) => player.id === action.payload.id);
       if (existing === -1) {
         state.playersStats.push({ ...action.payload, scramble: '' });
-      } else {
+      }
+      if (state.readyPlayers[String(action.payload.id)] === undefined) {
+        state.readyPlayers[String(action.payload.id)] = false;
+      }
+      if (existing !== -1) {
         state.playersStats[existing] = { ...state.playersStats[existing], ...action.payload };
       }
     },
