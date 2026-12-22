@@ -80,7 +80,6 @@ export const socketMiddleware = (): Middleware => {
                   scramble: res.payload.data.scrambledWord ?? "",
                   playersStats: res.payload.data.scores,
                   wordCounts: res.payload.data.wordCounts,
-                  playersStats: res.payload.data.scores,
                   message: res.payload.message,
                 }));
                 break;
