@@ -11,7 +11,8 @@ function parsePositiveInt(value: unknown, fallback: number): number {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-function parseUserId(value: string): number | null {
+function parseUserId(value: string | string[] | undefined): number | null {
+  if (typeof value !== 'string') return null;
   const id = Number(value);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
