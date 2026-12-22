@@ -1370,3 +1370,25 @@ body {
   *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
   .game-enter,.game-celebrate { animation:none !important; }
 }
+
+
+/* Translate legacy utility colors into the current palette so older screens
+   cannot reintroduce the retired red / sky-blue / charcoal theme. */
+.tares-page :where(.bg-action-red,.bg-primary-container,[class*="bg-[#EC2513]"]) {
+  background-color:var(--game-pink) !important; color:var(--game-ink) !important;
+}
+.tares-page :where(.bg-sky-blue,.bg-secondary-container,[class*="bg-[#BFE6F7]"]) {
+  background-color:var(--game-cyan) !important; color:var(--game-ink) !important;
+}
+.tares-page :where(.bg-deep-ink,[class*="bg-[#121721]"]) {
+  background-color:var(--game-ink) !important; color:var(--game-paper) !important;
+}
+.tares-page :where(.bg-paper-white,.bg-white,[class*="bg-[#f9f9ff]"]) {
+  background-color:var(--game-paper) !important; color:var(--game-ink) !important;
+}
+.tares-page :where(.text-action-red,.text-primary,[class*="text-[#EC2513]"]) { color:var(--game-pink) !important; }
+.tares-page :where(.text-deep-ink,[class*="text-[#121721]"]) { color:var(--game-ink) !important; }
+.tares-page :where(.border-deep-ink,[class*="border-[#121721]"]) { border-color:var(--game-ink) !important; }
+.tares-auth-page :where(.bg-action-red,.bg-primary-container) { background-color:var(--game-pink) !important; color:var(--game-ink) !important; }
+.tares-auth-page :where(.bg-sky-blue,.bg-secondary-container) { background-color:var(--game-cyan) !important; color:var(--game-ink) !important; }
+.tares-auth-page :where(.text-action-red,.text-primary) { color:var(--game-pink) !important; }
