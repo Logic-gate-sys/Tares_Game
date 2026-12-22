@@ -1,333 +1,77 @@
-# Authentication API
+# User service API reference
 
-Base path: `/api/v1/auth`
+This document describes the HTTP routes mounted by `src/app.ts`. The service base path is `/api/v1`. The interactive Swagger UI is served at `/api/v1/docs`.
 
----
+## Authentication
 
-## Register
+### Register
 
-`POST /api/v1/auth/register`
+`POST /api/v1/auth/register`  
+The `/api/v1/auth/signup` route is an alias.
 
-Register a new user account.
+The route accepts the registration fields defined by `signupSchema`. It supports an optional avatar upload as multipart form data. The exact validation rules are maintained in `src/schemas/auth.ts`.
 
-### Request Body
-
-```json
-{
-  "email": "user@example.com",
-  "username": "player1",
-  "password": "securePassword"
-}
-```
-
-### Response
-
-- **201 Created**
-- User profile (excluding password)
-- Initial access and refresh session tokens
-
----
-
-## Login
+### Login
 
 `POST /api/v1/auth/login`
 
-Authenticate a user, update `lastLogin`, and create a new token session.
+Accepts the credentials defined by `signinSchema`. The response shape and token lifecycle are implemented by the authentication controller and should be treated as the source of truth.
 
-### Request Body
-
-Either email or username can be used.
-
-Using email:
-
-```json
-{
-  "email": "user@example.com",
-  "password": "securePassword"
-}
-```
-
-Using username:
-
-```json
-{
-  "username": "player1",
-  "password": "securePassword"
-}
-```
-
-### Response
-
-```json
-{
-  "accessToken": "...",
-  "refreshToken": "...",
-  "user": {}
-}
-```
-
----
-
-## Refresh Token
-
-`POST /api/v1/auth/refresh`
-
-Generate a new access token using a valid refresh token stored in the `tokens` table.
-
-### Request Body
-
-```json
-{
-  "refreshToken": "..."
-}
-```
-
-### Response
-
-```json
-{
-  "accessToken": "...",
-  "refreshToken": "..."
-}
-```
-
----
-
-## Logout
-
-`POST /api/v1/auth/logout`
-
-Revoke the active refresh token.
-
-### Headers
-
-| Header | Value |
-|--------|-------|
-| Authorization | `Bearer <token>` |
-
-### Request Body
-
-```json
-{
-  "refreshToken": "..."
-}
-```
-
-### Response
-
-```json
-{
-  "success": true
-}
-```
-
----
-
-## Forgot Password
+### Request a password reset
 
 `POST /api/v1/auth/forgot-password`
 
-Generate a password reset token (`scope: "password-reset"`) and trigger reset email dispatch.
+Accepts an email address validated by `passwordResetRequestSchema`.
 
-### Request Body
-
-```json
-{
-  "email": "user@example.com"
-}
-```
-
-### Response
-
-```json
-{
-  "message": "Reset link dispatched"
-}
-```
-
----
-
-## Reset Password
+### Confirm a password reset
 
 `POST /api/v1/auth/reset-password`
 
-Consume a valid password reset token and update the user's password.
+Accepts the reset token and new password validated by `passwordResetConfirmSchema`.
 
-### Request Body
+## User profiles
 
-```json
-{
-  "token": "...",
-  "newPassword": "newSecurePassword"
-}
-```
+These routes are mounted under `/api/v1/users` and use the `authorize` middleware.
 
-### Response
+### Get a user profile
 
-```json
-{
-  "success": true
-}
-```
+`GET /api/v1/users/:id/profile`
 
----
+The path parameter is the user ID. The response is produced by `getUserDetails`.
 
-# User Profile API
+### Update the authenticated user's profile
 
-Base path: `/api/v1/users`
+`PATCH /api/v1/users/profile`
 
----
+The request body is validated by `UserUpdateSchema`. The controller updates the profile belonging to the authenticated user.
 
-## Get Current User
+## Statistics
 
-`GET /api/v1/users/me`
+These routes are mounted under `/api/v1/stats`. No route-level `authorize` middleware is attached in the current router.
 
-Fetch the authenticated user's complete profile.
+### Leaderboard
 
-### Headers
+`GET /api/v1/stats/leaderboard`
 
-| Header | Value |
-|--------|-------|
-| Authorization | `Bearer <token>` |
+Returns leaderboard data using the query and response behaviour implemented by `getLeaderboard`.
 
-### Response
+### Global champions
 
-```json
-{
-  "id": 1,
-  "email": "user@example.com",
-  "username": "player1",
-  "playerLevel": 12,
-  "rank": "VERIFIED",
-  "bio": "...",
-  "totalScore": 540,
-  "avatarUrl": "...",
-  "bgClass": "bg-blue",
-  "createdAt": "...",
-  "lastLogin": "..."
-}
-```
+`GET /api/v1/stats/global/champions`
 
----
+Returns champion data using the behaviour implemented by `getChampions`.
 
-## Update Current User
+## Authentication details
 
-`PATCH /api/v1/users/me`
+Protected profile routes use the `authorize` middleware. Consult `src/middlewares/authorize.ts` and the authentication controller for the exact token format, expiry, and validation behaviour. Do not rely on older examples that describe access and refresh tokens unless they match the current implementation.
 
-Update profile customization fields.
+## Source of truth
 
-### Headers
+- Route registration: `src/app.ts`
+- Route definitions: `src/routes/`
+- Request validation: `src/schemas/`
+- Authentication and profile behaviour: `src/controllers/`
+- Database schema: `src/db/schema.ts`
+- Interactive documentation: `GET /api/v1/docs`
 
-| Header | Value |
-|--------|-------|
-| Authorization | `Bearer <token>` |
-
-### Request Body
-
-All fields are optional.
-
-```json
-{
-  "username": "newUsername",
-  "bio": "Updated bio",
-  "avatarUrl": "...",
-  "bgClass": "bg-purple"
-}
-```
-
-### Response
-
-Returns the updated user object.
-
----
-
-## Get User by ID
-
-`GET /api/v1/users/:id`
-
-Retrieve a user's public profile.
-
-### Path Parameters
-
-| Parameter | Type |
-|-----------|------|
-| `id` | Integer |
-
-### Response
-
-```json
-{
-  "id": 1,
-  "username": "player1",
-  "playerLevel": 12,
-  "rank": "VERIFIED",
-  "bio": "...",
-  "totalScore": 540,
-  "avatarUrl": "...",
-  "bgClass": "bg-blue"
-}
-```
-
----
-
-## Get User by Username
-
-`GET /api/v1/users/by-username/:username`
-
-Look up a public profile using a unique username.
-
-### Path Parameters
-
-| Parameter | Type |
-|-----------|------|
-| `username` | String |
-
-### Response
-
-Returns the same public profile payload as the ID lookup.
-
----
-
-# Leaderboard API
-
-Base path: `/api/v1/leaderboard`
-
----
-
-## Get Leaderboard
-
-`GET /api/v1/leaderboard`
-
-Retrieve a ranked list of users ordered by `totalScore` or `rank`.
-
-### Query Parameters
-
-| Parameter | Default | Description |
-|-----------|---------|-------------|
-| `page` | `1` | Page number |
-| `limit` | `20` | Results per page |
-| `sortBy` | `totalScore` | `totalScore` or `rank` |
-
-### Response
-
-```json
-{
-  "data": [
-    {
-      "id": 1,
-      "username": "player1",
-      "playerLevel": 20,
-      "rank": "VERIFIED",
-      "totalScore": 1200
-    }
-  ],
-  "pagination": {
-    "page": 1,
-    "limit": 20,
-    "totalPages": 5,
-    "totalItems": 100
-  }
-}
-```
-
-Returns a paginated array of public user profiles along with pagination metadata.
+Update this document and the Swagger specification whenever a route, payload, authentication requirement, or response contract changes.
