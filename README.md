@@ -31,6 +31,18 @@ The game service is authoritative for round state, word validation, scoring, and
 
 Only the room owner can start, pause, or resume the match. A finished match can be restarted by the owner.
 
+### Live room experience
+
+The multiplayer arena includes:
+- A responsive arcade-style layout with a live player roster, cumulative leaderboard, server-driven scramble and countdown.
+- Ready/unready state before a match starts; readiness is informational and the owner remains responsible for starting the match.
+- Room chat (180-character limit and server-side per-player cooldown) and six allowlisted quick reactions.
+- A live accepted-word feed, per-player performance summary, match results and room-link sharing.
+- Event-driven GSAP feedback for round transitions, new scrambles, score changes, player changes and match results. The interface respects the operating system's reduced-motion preference.
+- Automatic WebSocket retry with capped backoff and best-effort restoration to the same room after an unexpected disconnect while the game service process remains alive.
+
+Player competitive profiles are available at `/players/:id`, with total score, wins, accuracy, all-time words, match count, win rate and paginated completed-match history. Global rankings and the Hall of Fame are available at `/global-stats`.
+
 ## Architecture
 
 ```mermaid
@@ -178,8 +190,12 @@ The OpenAPI document describes the game service's HTTP routes and WebSocket mess
 
 - The merchandise service shown in the original architecture concept is not implemented.
 - The current game flow is room-based; this README does not claim that automated matchmaking, ranked queues, tournaments, or a complete competitive season system are implemented.
-- Some client controls and game-state interactions are still under development. See the repository's open issues for tracked work.
-- Deployment and production operations should be treated separately from the local development workflow documented here.
+- Automated matchmaking, ranked queues, tournaments, and a complete competitive season system are not implemented; room creation and owner-approved room joins are the current multiplayer flow.
+- Room affinity during WebSocket recovery is held in memory. A game-service process restart does not restore a disconnected player's previous room.
+- Chat and reactions are room-session interactions, not a persistent direct-message or social-feed system. Chat history is held in bounded client memory and is not stored as a durable conversation.
+- The current arena does not yet include a sound-effects/audio settings system.
+- The merchandise service shown in the original architecture concept is not implemented.
+- Deployment workflows are configured, but production health and browser-level experience still require operational monitoring and real-device smoke testing.
 
 ## Contributing
 
