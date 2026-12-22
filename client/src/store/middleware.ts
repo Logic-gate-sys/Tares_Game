@@ -1,6 +1,17 @@
 import { type Middleware } from "@reduxjs/toolkit";
 import { addMessage, addRequest, addRoom, updateRoom, changeSocketStatus, lobbySlice, removeRoom, setAvailableRooms } from "./slices/lobby"
-import { applyGameState, gameSlice, addPlayer, removePlayer, resetArena, addLiveFeed } from "./slices/arena";
+import {
+  applyGameState,
+  gameSlice,
+  addPlayer,
+  removePlayer,
+  resetArena,
+  addLiveFeed,
+  addChatMessage,
+  addReaction,
+  removeReaction,
+  setReadyPlayers,
+} from "./slices/arena";
 import type { ServerMessage } from "#types/messages";
 import type { Room, Request } from "#types/entities";
 
@@ -93,6 +104,7 @@ export const socketMiddleware = (): Middleware => {
                   scramble: res.payload.data.scrambledWord ?? "",
                   playersStats: res.payload.data.scores,
                   wordCounts: res.payload.data.wordCounts,
+                  readyPlayers: res.payload.data.readyPlayers ?? {},
                   message: res.payload.message,
                 }));
                 break;
@@ -105,6 +117,7 @@ export const socketMiddleware = (): Middleware => {
                   scramble: res.payload.data.scrambledWord ?? "",
                   playersStats: res.payload.data.scores,
                   wordCounts: res.payload.data.wordCounts,
+                  readyPlayers: res.payload.data.readyPlayers ?? {},
                   message: res.payload.message,
                 }));
                 break;
@@ -112,6 +125,26 @@ export const socketMiddleware = (): Middleware => {
               // when client left room notify players and update player records in real-time
               case "room:client:left":
                 store.dispatch(removePlayer(res.payload.data.id));
+                break;
+
+              case "room:chat:message":
+                store.dispatch(addChatMessage(res.payload.data));
+                break;
+
+              case "room:player:reaction": {
+                const reaction = {
+                  ...res.payload.data,
+                  eventId: `${res.payload.data.id}-${res.payload.data.createdAt}`,
+                };
+                store.dispatch(addReaction(reaction));
+                window.setTimeout(() => {
+                  store.dispatch(removeReaction(reaction.eventId));
+                }, 2400);
+                break;
+              }
+
+              case "room:player:ready":
+                store.dispatch(setReadyPlayers(res.payload.data.readyPlayers));
                 break;
 
               case "room:word-submitted": {
