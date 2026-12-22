@@ -21,6 +21,11 @@ export function Arena() {
   const activeStats = activeUserStats ?? {};
   const [successToast, setSuccessToast] = useState<{ word: string; score: number } | null>(null);
   const previousFeedLength = useRef(liveFeed.length);
+  const toastTimer = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+  }, []);
 
   // Show feedback only for a newly accepted submission from the current player.
   useEffect(() => {
@@ -34,8 +39,11 @@ export function Arena() {
     if (!ownSubmission) return;
 
     setSuccessToast({ word: ownSubmission.word, score: ownSubmission.score });
-    const timeout = window.setTimeout(() => setSuccessToast(null), 1400);
-    return () => window.clearTimeout(timeout);
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => {
+      setSuccessToast(null);
+      toastTimer.current = null;
+    }, 1400);
   }, [liveFeed, user?.id]);
 
   // Apply body classes on mount if not handled globally in index.html

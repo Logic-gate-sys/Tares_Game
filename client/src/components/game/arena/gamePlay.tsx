@@ -161,7 +161,7 @@ export const GameplayArena = ({ isOwner, status, timeLeft = 0, round = 0, scramb
   );
 }
 
-const LetterTile = ({ letter }: { letter: string; delay: string }) => (
+const LetterTile = ({ letter }: { letter: string }) => (
   <div
     className="word-tile w-16 h-16 md:w-20 md:h-20 bg-paper-white border-[3px] border-deep-ink rounded-lg neubrutal-shadow flex items-center justify-center transition-transform duration-200 hover:-translate-y-1 motion-reduce:transition-none"
   >
