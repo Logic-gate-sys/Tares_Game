@@ -11,6 +11,7 @@ import {
   addReaction,
   removeReaction,
   setReadyPlayers,
+  setInteractionNotice,
 } from "./slices/arena";
 import type { ServerMessage } from "#types/messages";
 import type { Room, Request } from "#types/entities";
@@ -164,6 +165,7 @@ export const socketMiddleware = (): Middleware => {
           };
 
           case "error":
+            store.dispatch(setInteractionNotice(res.payload.message));
             console.log("Error: ", res.payload);
             break;
         }
