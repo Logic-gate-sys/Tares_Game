@@ -99,3 +99,20 @@ When changing this flow:
 ## Important implementation distinction
 
 The server's Go constants currently define a 15-second countdown, a 60-second playing window, and three rounds. Keep this document aligned with those constants and the actual broadcast payloads. Do not infer game timing from UI defaults or stale comments.
+
+
+## Room membership and reconnect snapshots
+
+The Go service includes the authenticated numeric user ID in both
+`room:new:client-joined` and `room:client:left` events. The client uses that ID
+for idempotent player insertion and removal; display names are not unique
+identifiers. A newly admitted or reconnected room member receives
+`room:to:joined-client` with the authoritative current scores, word counts,
+round, status, scramble, and remaining time. The client replaces its current
+arena snapshot from that event rather than reconstructing state from prior
+broadcasts.
+
+Leaving a room clears the local arena snapshot immediately. A rejected join
+also clears any previous room state. A transient socket close does not itself
+erase the room state; a subsequent successful room admission must be followed
+by the authoritative joined-client snapshot.
