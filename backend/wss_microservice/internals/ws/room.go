@@ -206,7 +206,7 @@ func (gr *GameRoom) Run() {
 							if strconv.Itoa(int(client.UserId)) == action.User.Id {
 								event := events.GameStateBroadcast{
 									Which:   events.ToJoinedClient,
-									Data:    gr.gameEngine.CurrentGameData(gr.Room.Id, gr.round, gr.status, gr.timeLeft),
+									Data:    gr.currentGameData(),
 									Message: "Only the room owner can start the game",
 								}
 								gr.broadCastGameStateToClientNB(client, event)
@@ -221,7 +221,7 @@ func (gr *GameRoom) Run() {
 						if strconv.Itoa(int(client.UserId)) == action.User.Id {
 							event := events.GameStateBroadcast{
 								Which:   events.ToJoinedClient,
-								Data:    gr.gameEngine.CurrentGameData(gr.Room.Id, gr.round, gr.status, gr.timeLeft),
+								Data:    gr.currentGameData(),
 								Message: "The game has already started",
 							}
 							gr.broadCastGameStateToClientNB(client, event)
@@ -231,6 +231,7 @@ func (gr *GameRoom) Run() {
 				}
 				// start game
 				gr.started = true
+				gr.readyPlayers = make(map[int32]bool)
 				gr.round = 1
 				gr.status = events.Countdown
 				gr.timeLeft = countdownSeconds
@@ -244,7 +245,7 @@ func (gr *GameRoom) Run() {
 				for client := range gr.Clients {
 					event := events.GameStateBroadcast{
 						Which:   events.GameStarted,
-						Data:    gr.gameEngine.CurrentGameData(gr.Room.Id, gr.round, gr.status, gr.timeLeft),
+						Data:    gr.currentGameData(),
 						Message: "Game starting",
 					}
 					gr.broadCastGameStateToClientNB(client, event)
@@ -264,7 +265,7 @@ func (gr *GameRoom) Run() {
 				for client := range gr.Clients {
 					event := events.GameStateBroadcast{
 						Which:   events.ToJoinedClient,
-						Data:    gr.gameEngine.CurrentGameData(gr.Room.Id, gr.round, gr.status, gr.timeLeft),
+						Data:    gr.currentGameData(),
 						Message: "Game state updated",
 					}
 					gr.broadCastGameStateToClientNB(client, event)
@@ -276,6 +277,7 @@ func (gr *GameRoom) Run() {
 					continue
 				}
 				gr.gameEngine.Reset()
+				gr.readyPlayers = make(map[int32]bool)
 				gr.matchID = uuid.NewString()
 				gr.persisted = false
 				gr.started = false
@@ -285,7 +287,7 @@ func (gr *GameRoom) Run() {
 				for client := range gr.Clients {
 					event := events.GameStateBroadcast{
 						Which:   events.ToJoinedClient,
-						Data:    gr.gameEngine.CurrentGameData(gr.Room.Id, gr.round, gr.status, gr.timeLeft),
+						Data:    gr.currentGameData(),
 						Message: "New match ready. The room owner can start the game.",
 					}
 					gr.broadCastGameStateToClientNB(client, event)
@@ -308,7 +310,10 @@ func (gr *GameRoom) Run() {
 							}
 						}
 						delete(gr.Clients, client)
+						delete(gr.readyPlayers, client.UserId)
+						delete(gr.lastChatAt, client.UserId)
 						client.room = nil
+						gr.broadcastReadyState()
 						client.manager.lobbyJoin <- client
 						break
 					}
@@ -356,13 +361,89 @@ func (gr *GameRoom) Run() {
 								Name:  action.User.Username,
 								Word:  word,
 								Score: int(score),
-								State: gr.gameEngine.CurrentGameData(gr.Room.Id, gr.round, gr.status, gr.timeLeft),
+								State: gr.currentGameData(),
 							},
 							Message: fmt.Sprintf("%s unscrambled %s", action.User.Username, word),
 						}
 						gr.broadCastGameStateToClientNB(client, event)
 					}
 				}
+
+			case events.SendChat:
+				if action.User == nil {
+					continue
+				}
+				sender := gr.findRoomClient(action.User.Id)
+				if sender == nil {
+					continue
+				}
+				rawMessage, ok := action.Value["message"].(string)
+				if !ok {
+					gr.sendInteractionError(action.User.Id, "A chat message is required")
+					continue
+				}
+				message, err := normalizeChatMessage(rawMessage)
+				if err != nil {
+					gr.sendInteractionError(action.User.Id, err.Error())
+					continue
+				}
+				now := time.Now()
+				if !canSendChat(gr.lastChatAt[sender.UserId], now) {
+					gr.sendInteractionError(action.User.Id, "Please wait a moment before sending another message")
+					continue
+				}
+				gr.lastChatAt[sender.UserId] = now
+				gr.broadcastRoomEvent(events.GameStateBroadcast{
+					Which: events.ChatMessage,
+					Data: map[string]any{
+						"id": int(sender.UserId),
+						"name": sender.name,
+						"message": message,
+						"createdAt": now.UTC().Format(time.RFC3339Nano),
+					},
+					Message: "New room message",
+				})
+
+			case events.SendReaction:
+				if action.User == nil {
+					continue
+				}
+				sender := gr.findRoomClient(action.User.Id)
+				if sender == nil {
+					continue
+				}
+				reaction, ok := action.Value["reaction"].(string)
+				if !ok || !isAllowedReaction(reaction) {
+					gr.sendInteractionError(action.User.Id, "Choose one of the available quick reactions")
+					continue
+				}
+				now := time.Now()
+				gr.broadcastRoomEvent(events.GameStateBroadcast{
+					Which: events.PlayerReaction,
+					Data: map[string]any{
+						"id": int(sender.UserId),
+						"name": sender.name,
+						"reaction": reaction,
+						"createdAt": now.UTC().Format(time.RFC3339Nano),
+					},
+					Message: "Player reaction",
+				})
+
+			case events.SetReady:
+				if action.User == nil || gr.status != events.Waiting || gr.started {
+					continue
+				}
+				sender := gr.findRoomClient(action.User.Id)
+				if sender == nil {
+					continue
+				}
+				ready, ok := action.Value["ready"].(bool)
+				if !ok {
+					gr.sendInteractionError(action.User.Id, "Ready state must be true or false")
+					continue
+				}
+				gr.readyPlayers[sender.UserId] = ready
+				gr.broadcastReadyState()
 
 			case events.StopGame:
 				return
@@ -406,7 +487,7 @@ func (gr *GameRoom) Run() {
 			for client := range gr.Clients {
 				gr.broadCastGameStateToClientNB(client, events.GameStateBroadcast{
 					Which:   events.ToJoinedClient,
-					Data:    gr.gameEngine.CurrentGameData(gr.Room.Id, gr.round, gr.status, gr.timeLeft),
+					Data:    gr.currentGameData(),
 					Message: "Game state updated",
 				})
 			}
