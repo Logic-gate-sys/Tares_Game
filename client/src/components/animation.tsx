@@ -45,6 +45,15 @@ export function useAnimation() {
     activeTweens.current.clear();
   }, []);
 
+  useEffect(() => {
+    if (!prefersReducedMotion) return;
+    activeTweens.current.forEach((ghost, tween) => {
+      tween.kill();
+      ghost.remove();
+    });
+    activeTweens.current.clear();
+  }, [prefersReducedMotion]);
+
   const handleKeyDownAnimation = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (prefersReducedMotion || event.key.length !== 1 || event.key === " ") return;
 
